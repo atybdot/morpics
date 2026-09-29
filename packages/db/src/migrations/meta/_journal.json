@@ -120,6 +120,13 @@
       "when": 1766262228546,
       "tag": "0016_far_misty_knight",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1790660215179,
+      "tag": "0017_giant_maestro",
+      "breakpoints": true
     }
   ]
 }

@@ -22,6 +22,7 @@ export const user = pgTable("user", {
     .$default(() => "free")
     .notNull(),
   lastLoginMethod: text("last_login_method"),
+  dodoCustomerId: text("dodo_customer_id"),
 });
 
 export const session = pgTable("session", {
@@ -105,6 +106,7 @@ export const invitation = pgTable("invitation", {
   inviterId: text("inviter_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
 export const apikey = pgTable("apikey", {
@@ -113,9 +115,9 @@ export const apikey = pgTable("apikey", {
   start: text("start"),
   prefix: text("prefix"),
   key: text("key").notNull(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
+  userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+  configId: text("config_id").notNull().default("default"),
+  referenceId: text("reference_id").notNull(),
   refillInterval: integer("refill_interval"),
   refillAmount: integer("refill_amount"),
   lastRefillAt: timestamp("last_refill_at"),
