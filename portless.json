@@ -1,0 +1,14 @@
+{
+  "$schema": "https://portless.sh/schema.json",
+  "apps": {
+    "apps/web": {
+      "name": "morpics"
+    },
+    "apps/server": {
+      "name": "api.morpics"
+    },
+    "apps/function": {
+      "name": "transform.morpics"
+    }
+  }
+}

@@ -33,6 +33,7 @@
     "@types/node": "^26.6.3",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.0",
+    "portless": "^0.15.6",
     "tsdown": "^0.23.0",
     "turbo": "^2.11.5"
   },
