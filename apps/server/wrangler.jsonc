@@ -7,7 +7,7 @@
   "vars": {
     "NODE_ENV": "production",
     "R2_BUCKET_NAME": "morpics",
-    "BETTER_AUTH_URL": "https://auth.mor.pics",
+    "BETTER_AUTH_URL": "https://api.mor.pics",
     "FRONTEND_URL": "https://mor.pics",
     "BACKEND_URL": "https://api.mor.pics",
     "FUNCTION_URL": "https://transform.mor.pics/"
@@ -18,7 +18,10 @@
       "bucket_name": "morpics"
     }
   ],
-  "routes": [{ "pattern": "api.mor.pics", "custom_domain": true }],
+  "routes": [
+    { "pattern": "api.mor.pics", "custom_domain": true },
+    { "pattern": "auth.mor.pics", "custom_domain": true }
+  ],
   "observability": {
     "logs": {
       "enabled": true,

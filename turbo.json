@@ -56,10 +56,6 @@
     "server:typegen": {
       "cache": true,
       "persistent": false
-    },
-    "auth:typegen": {
-      "cache": true,
-      "persistent": false
     }
   }
 }

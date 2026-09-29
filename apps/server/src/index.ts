@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { createContext } from "@morpics/api/context";
 import { appRouter } from "@morpics/api/routers/index";
+import { auth } from "@morpics/auth";
 import { db } from "@morpics/db";
 import { usageHelpers } from "@morpics/db/helpers/usage";
 import * as tables from "@morpics/db/schema";
@@ -33,9 +34,21 @@ app.use(
       env.BACKEND_URL,
       env.BETTER_AUTH_URL,
       env.FUNCTION_URL,
+      "http://localhost:3000",
+      "http://localhost:3001",
+      "http://localhost:3002",
+      "https://morpics.localhost",
+      "https://api.morpics.localhost",
+      "https://transform.morpics.localhost",
     ],
     allowMethods: ["*"],
-    allowHeaders: ["Content-Type", "Authorization", "Cache-Control", "ETag", "Cookie"],
+    allowHeaders: [
+      "Content-Type",
+      "Authorization",
+      "Cache-Control",
+      "ETag",
+      "Cookie",
+    ],
     exposeHeaders: ["Set-Cookie"],
     credentials: true,
   }),
@@ -60,6 +73,16 @@ export const rpcHandler = new RPCHandler(appRouter, {
       console.error(error);
     }),
   ],
+});
+
+// Auth (merged from apps/auth-server). Must sit before the oRPC catch-all
+// middleware below so /api/auth/* never reaches it.
+app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+app.all("/health", (c) => c.text("OK"));
+app.all("/success", (c) => {
+  console.log("[SUCCESS URL]:", c.req.raw.url);
+
+  return c.redirect(`${env.FRONTEND_URL}/dashboard`);
 });
 
 app.use("/*", async (c, next) => {

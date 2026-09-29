@@ -270,47 +270,6 @@ importers:
         specifier: ^2.11.5
         version: 2.11.5
 
-  apps/analytics:
-    dependencies:
-      hono:
-        specifier: 'catalog:'
-        version: 4.13.10
-    devDependencies:
-      wrangler:
-        specifier: ^4.4.0
-        version: 4.47.0
-
-  apps/auth-server:
-    dependencies:
-      '@morpics/auth':
-        specifier: workspace:*
-        version: link:../../packages/auth
-      better-auth:
-        specifier: 'catalog:'
-        version: 1.7.6(@opentelemetry/api@1.9.0)(drizzle-kit@0.31.7(supports-color@10.2.2))(next@16.1.1(@opentelemetry/api@1.9.0)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
-      dotenv:
-        specifier: 'catalog:'
-        version: 18.0.4
-      hono:
-        specifier: 'catalog:'
-        version: 4.13.10
-    devDependencies:
-      '@morpics/config':
-        specifier: workspace:*
-        version: link:../../packages/config
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.3
-      tsdown:
-        specifier: 'catalog:'
-        version: 0.23.0(tsx@4.23.15)(typescript@7.0.2)(unrun@0.2.11)
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      wrangler:
-        specifier: ^4.40.3
-        version: 4.47.0
-
   apps/function:
     dependencies:
       '@hono/node-server':

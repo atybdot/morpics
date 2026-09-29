@@ -26,6 +26,21 @@ export const dodoPayments = new DodoPayments({
   bearerToken: env.DODO_PAYMENTS_API_KEY,
   environment: env.NODE_ENV === "production" ? "live_mode" : "test_mode",
 });
+
+// Shared cookie domain: ".mor.pics" in prod so mor.pics + api.mor.pics share
+// the session, ".morpics.localhost" under portless so morpics.localhost +
+// api.morpics.localhost share it. A hardcoded ".mor.pics" breaks local auth
+// because browsers reject cookies for a domain that doesn't match the host.
+const frontendHostname = (() => {
+  try {
+    return new URL(env.FRONTEND_URL).hostname;
+  } catch {
+    return "";
+  }
+})();
+const cookieDomain = frontendHostname.endsWith(".localhost")
+  ? `.${frontendHostname}`
+  : ".mor.pics";
 export const auth = betterAuth({
   appName: "morpics",
   secret: env.BETTER_AUTH_SECRET,
@@ -268,14 +283,19 @@ export const auth = betterAuth({
     useSecureCookies: true,
     crossSubDomainCookies: {
       enabled: true,
-      domain: ".mor.pics",
+      domain: cookieDomain,
     },
   },
   trustedOrigins: [
     env.BACKEND_URL,
     env.FRONTEND_URL,
+    env.BETTER_AUTH_URL,
+    "http://localhost:3000",
     "http://localhost:3001",
     "http://localhost:3002",
+    "https://morpics.localhost",
+    "https://api.morpics.localhost",
+    "https://transform.morpics.localhost",
   ],
   databaseHooks: {
     user: {
