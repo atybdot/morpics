@@ -2,13 +2,19 @@
   "$schema": "https://portless.sh/schema.json",
   "apps": {
     "apps/web": {
-      "name": "morpics"
+      "name": "morpics",
+      "proxy": true
     },
     "apps/server": {
-      "name": "api.morpics"
+      "name": "api.morpics",
+      "proxy": true
     },
     "apps/function": {
-      "name": "transform.morpics"
+      "name": "transform.morpics",
+      "proxy": true
+    },
+    "packages/sdk": {
+      "proxy": false
     }
   }
 }
