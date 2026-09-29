@@ -3,6 +3,7 @@
   "type": "module",
   "dependencies": {
     "@hono/zod-validator": "^0.7.5",
+    "@hono/node-server": "catalog:",
     "@morpics/sdk": "workspace:*",
     "@t3-oss/env-core": "catalog:",
     "dotenv": "catalog:",
@@ -11,10 +12,11 @@
     "zod": "catalog:"
   },
   "scripts": {
-    "dev": "vc dev"
+    "dev": "tsx --watch src/dev.ts"
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "tsx": "catalog:",
     "typescript": "catalog:"
   }
 }

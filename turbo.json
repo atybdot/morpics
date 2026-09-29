@@ -31,8 +31,7 @@
     },
     "dev": {
       "cache": false,
-      "persistent": true,
-      "dependsOn": ["db:studio"]
+      "persistent": true
     },
     "db:push": {
       "cache": false,

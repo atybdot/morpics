@@ -17,7 +17,7 @@
   },
   "scripts": {
     "build": "tsdown",
-    "dev": "tsdown --watch"
+    "dev": "tsdown --watch --no-clean"
   },
   "devDependencies": {
     "tsdown": "^0.16.4"
