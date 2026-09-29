@@ -40,6 +40,7 @@ app.use(
   "*",
   jwt({
     secret: env.JWT_SECRET,
+    alg: "HS256",
     verification: {
       iss: env.JWT_ISSUER,
     },
