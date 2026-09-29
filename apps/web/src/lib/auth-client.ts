@@ -1,7 +1,7 @@
+import { apiKeyClient } from "@better-auth/api-key/client";
 import { dodopaymentsClient } from "@dodopayments/better-auth";
 import type { auth } from "@morpics/auth";
 import {
-  apiKeyClient,
   customSessionClient,
   inferAdditionalFields,
   lastLoginMethodClient,

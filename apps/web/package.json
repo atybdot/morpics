@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@base-ui-components/react": "1.0.0-beta.6",
+    "@better-auth/api-key": "1.7.6",
     "@dodopayments/better-auth": "catalog:",
     "@morpics/api": "workspace:*",
     "@morpics/auth": "workspace:*",
@@ -50,6 +51,6 @@
     "@types/react-dom": "catalog:",
     "babel-plugin-react-compiler": "^1.0.0",
     "tailwindcss": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "5.9.3"
   }
 }

@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { apiKey } from "@better-auth/api-key";
 import {
   checkout,
   dodopayments,
@@ -14,7 +15,6 @@ import { PRICING_TABLE, type UserTier } from "@morpics/db/schema/constants";
 import { BetterAuthError, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import {
-  apiKey,
   customSession,
   lastLoginMethod,
   multiSession,
