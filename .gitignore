@@ -51,3 +51,6 @@ temp
 .vercel
 _*
 .secrets
+
+# Local planning docs
+plans/
