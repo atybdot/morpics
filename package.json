@@ -12,6 +12,8 @@
     "dev": "turbo dev",
     "build": "turbo build",
     "check-types": "turbo check-types",
+    "doctor": "react-doctor --verbose",
+    "doctor:changed": "react-doctor --verbose --scope changed",
     "dev:native": "turbo -F native dev",
     "dev:web": "turbo -F web dev",
     "dev:server": "turbo -F server dev",
@@ -34,6 +36,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.6.0",
     "portless": "^0.15.6",
+    "react-doctor": "^0.9.14",
     "tsdown": "^0.23.0",
     "turbo": "^2.11.5"
   },

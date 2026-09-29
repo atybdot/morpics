@@ -4,7 +4,9 @@ import { AIStructuredData } from "@/components/elements/ai-structured-data";
 import { SchemaLd } from "@/components/elements/schema-ld";
 import { siteMetadata } from "@/components/elements/site-metadata";
 import Providers from "@/components/providers";
+import { ReactGrab } from "@/components/react-grab";
 import "../index.css";
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -35,6 +37,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable}  ${interSans.variable}  antialiased bg-background text-foreground mx-auto w-full relative`}
       >
+        <ReactGrab />
         <Providers>
           <div
             className="fixed inset-0 -z-5 h-ful"
