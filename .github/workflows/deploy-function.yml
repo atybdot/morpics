@@ -1,0 +1,69 @@
+name: Deploy image function
+
+# Deploys apps/function to Vercel as a Node.js function.
+# sharp needs a Node process, so this app is the only one that does not live on
+# Cloudflare Workers.
+#
+# Required repository secrets:
+#   VERCEL_TOKEN       create at https://vercel.com/account/tokens
+#   VERCEL_ORG_ID      team id, Vercel dashboard > Team Settings > General
+#   VERCEL_PROJECT_ID  project id, Vercel dashboard > Project Settings > General
+#
+# The Vercel project must have its Root Directory set to apps/function and the
+# runtime variables JWT_SECRET, JWT_ISSUER and BACKEND_URL configured there.
+# Nothing is passed with --env here, so the dashboard stays the source of truth.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/function/**"
+      - "packages/**"
+
+concurrency:
+  group: deploy-function
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    name: Build and deploy image function
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        shell: bash
+        run: |
+          echo "STORE_PATH=$(pnpm store path)" >> $GITHUB_OUTPUT
+
+      - name: Cache pnpm store
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm --filter function run build
+
+      - name: Deploy to Vercel
+        run: npx --yes vercel@65 deploy --prod --yes --cwd apps/function --token=${{ secrets.VERCEL_TOKEN }}

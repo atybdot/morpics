@@ -1,6 +1,9 @@
 {
   "name": "function",
   "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
   "dependencies": {
     "@hono/zod-validator": "^0.7.5",
     "@hono/node-server": "catalog:",
@@ -12,7 +15,10 @@
     "zod": "catalog:"
   },
   "scripts": {
-    "dev": "tsx --watch src/dev.ts"
+    "dev": "tsx --watch src/dev.ts",
+    "build": "tsc --noEmit",
+    "deploy": "vercel deploy --prod",
+    "deploy:preview": "vercel deploy"
   },
   "devDependencies": {
     "@types/node": "catalog:",
