@@ -1,27 +1,28 @@
 import { env } from "cloudflare:workers";
 import { r2Client } from "@morpics/buckets/server";
 import { generatePreSignedURL, toSlug } from "@morpics/buckets/utils";
+import {
+  createTagSchema,
+  deleteImageSchema,
+  getImageSchema,
+  listImagesSchema,
+  presignedUploadSchema,
+  updateImageStatusSchema,
+} from "@morpics/contracts";
 import { db } from "@morpics/db";
 import { drizzle } from "@morpics/db/drizzle";
 import { usageHelpers } from "@morpics/db/helpers/usage";
 import * as schema from "@morpics/db/schema";
 import type { UserTier } from "@morpics/db/schema/constants";
-import z from "zod";
+import { imageInfoSchema, updateInfoSchema } from "@morpics/db/zod";
 import { protectedProcedure } from "..";
-import { imageInfoSchema, updateInfoSchema } from "../schemas";
 
 const mutations = {
   getPreSignedUrl: protectedProcedure
     .route({
       path: "/image/singed-url",
     })
-    .input(
-      z.object({
-        keys: z.string().array(),
-        bucket: z.string("bucket name"),
-        bucketId: z.string("bucket id"),
-      }),
-    )
+    .input(presignedUploadSchema)
     .handler(async ({ input, context: { session }, errors }) => {
       const canUploadImage = await usageHelpers.canUse({
         userId: session.user.id,
@@ -71,13 +72,7 @@ const mutations = {
 
   "update-status": protectedProcedure
     .route({ method: "PATCH", path: "/image/status" })
-    .input(
-      z.object({
-        imageKey: z.string().min(1),
-        status: z.enum(schema.imageStatusEnum.enumValues),
-        size: z.number().min(1),
-      }),
-    )
+    .input(updateImageStatusSchema)
     .handler(async ({ input: { imageKey: key, status, size }, context }) => {
       if (status === "failed") {
         const [delImg, _] = await Promise.all([
@@ -205,7 +200,7 @@ const mutations = {
     }),
   createTag: protectedProcedure
     .route({ path: "/image/info/tag" })
-    .input(z.object({ name: z.string().min(1), imgId: z.string().min(1) }))
+    .input(createTagSchema)
     .handler(async ({ input }) => {
       const [tag] = await db
         .insert(schema.tag)
@@ -234,7 +229,7 @@ const mutations = {
     }),
   delete: protectedProcedure
     .route({ method: "DELETE", path: "/image" })
-    .input(z.object({ key: z.string().min(1) }))
+    .input(deleteImageSchema)
     .handler(async ({ input, context }) => {
       const [dbImg, r2img] = await Promise.all([
         db.query.image.findFirst({
@@ -273,15 +268,7 @@ const mutations = {
 const queries = {
   all: protectedProcedure
     .route({ method: "GET", path: "/image/all" })
-    .input(
-      z.object({
-        bucketId: z.string().min(1),
-        bucket: z.string().min(1),
-        take: z.number().min(1).max(100).default(25).optional(),
-
-        offset: z.number().min(0).default(0).optional(),
-      }),
-    )
+    .input(listImagesSchema)
     .handler(async ({ input }) => {
       const imgs = await db.query.image.findMany({
         where: (f, o) =>
@@ -306,13 +293,7 @@ const queries = {
     }),
   get: protectedProcedure
     .route({ method: "GET", path: "/image" })
-    .input(
-      z.object({
-        bucketId: z.string().min(1),
-        key: z.string().min(1),
-        bucket: z.string().min(1),
-      }),
-    )
+    .input(getImageSchema)
     .handler(async ({ input }) => {
       const [img, allOrgTags] = await Promise.all([
         db.query.image.findFirst({

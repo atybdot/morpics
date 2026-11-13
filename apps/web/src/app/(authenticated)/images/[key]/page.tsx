@@ -1,8 +1,9 @@
 /** biome-ignore-all lint/a11y/useKeyWithClickEvents: <explanation> */
 "use client";
-import * as schema from "@morpics/api/schemas";
 import { toSlug } from "@morpics/buckets/utils";
-import * as sdk from "@morpics/sdk";
+import { generateUrl, transformationQuerySchema } from "@morpics/contracts";
+import { mimeEnum } from "@morpics/db/schema";
+import { updateInfoSchema } from "@morpics/db/zod";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useQuery } from "@tanstack/react-query";
 import { useCopyToClipboard, useLocalStorage } from "@uidotdev/usehooks";
@@ -61,7 +62,7 @@ import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import { orpc, queryClient } from "@/utils/orpc";
 
-const transformationFormSchema = sdk.schema.transformationQuerySchema;
+const transformationFormSchema = transformationQuerySchema;
 
 function Page({ params }: { params: Promise<{ key: string }> }) {
   const { key } = React.use(params);
@@ -131,9 +132,10 @@ function Page({ params }: { params: Promise<{ key: string }> }) {
       }
 
       try {
-        const url = sdk
-          .generateUrl({ imageKey: key, bucket: bucket?.slug as string })
-          .format(validatedData.data);
+        const url = generateUrl({
+          imageKey: key,
+          bucket: bucket?.slug as string,
+        }).format(validatedData.data);
         console.log(url);
       } catch (error) {
         if (error instanceof Error) console.log(error?.message);
@@ -148,7 +150,7 @@ function Page({ params }: { params: Promise<{ key: string }> }) {
 
   const metaForm = useForm({
     validators: {
-      onChange: schema.updateInfoSchema,
+      onChange: updateInfoSchema,
     },
     onSubmit: async ({ value }) => {
       const abortControllerRef = new AbortController();
@@ -187,7 +189,7 @@ function Page({ params }: { params: Promise<{ key: string }> }) {
       altTxt: image?.metadata.altText ?? "",
       tags:
         image?.imageTags.map((i) => ({ id: i.tagId, value: i.tag.name })) ?? [],
-    } as z.input<typeof schema.updateInfoSchema>,
+    } as z.input<typeof updateInfoSchema>,
   });
 
   const router = useRouter();
@@ -841,11 +843,10 @@ function Page({ params }: { params: Promise<{ key: string }> }) {
                     };
                     const isInvalid =
                       field.state.meta.isTouched && !field.state.meta.isValid;
-                    const formatOptions =
-                      schema.schemas.mimeEnum.enumValues.map((i) => ({
-                        value: i,
-                        label: renderValue(i),
-                      }));
+                    const formatOptions = mimeEnum.enumValues.map((i) => ({
+                      value: i,
+                      label: renderValue(i),
+                    }));
                     return (
                       <Field data-invalid={isInvalid} className="gap-y-1">
                         <FieldLabel

@@ -13,7 +13,7 @@
       "name": "transform.morpics",
       "proxy": true
     },
-    "packages/sdk": {
+    "packages/contracts": {
       "proxy": false
     },
     "packages/db": {

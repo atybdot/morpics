@@ -1,14 +1,3 @@
-export const fileUploadConfig = {
-  multiple_files: true,
-  max_files: 20,
-  max_file_size: 1024 * 1024 * 100, // 100MB
-  accept: [
-    "image/png",
-    "image/webp",
-    "image/avif",
-    "image/svg+xml",
-    "image/jpeg",
-    "image/tiff",
-    "image/jp2",
-  ],
-};
+// Moved to @morpics/contracts. Re-exported so the existing
+// "@morpics/buckets/upload-file-config" subpath keeps working.
+export { fileUploadConfig } from "@morpics/contracts";

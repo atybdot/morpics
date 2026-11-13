@@ -7,7 +7,7 @@
   "dependencies": {
     "@hono/zod-validator": "^0.7.5",
     "@hono/node-server": "catalog:",
-    "@morpics/sdk": "workspace:*",
+    "@morpics/contracts": "workspace:*",
     "@t3-oss/env-core": "catalog:",
     "dotenv": "catalog:",
     "hono": "catalog:",

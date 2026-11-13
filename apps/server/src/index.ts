@@ -2,11 +2,11 @@ import { env } from "cloudflare:workers";
 import { createContext } from "@morpics/api/context";
 import { appRouter } from "@morpics/api/routers/index";
 import { auth } from "@morpics/auth";
+import { transformationQuerySchema } from "@morpics/contracts";
 import { db } from "@morpics/db";
 import { usageHelpers } from "@morpics/db/helpers/usage";
 import * as tables from "@morpics/db/schema";
 import type { UserTier } from "@morpics/db/schema/constants";
-import { schema } from "@morpics/sdk";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
 import { onError } from "@orpc/server";
@@ -116,7 +116,7 @@ app.use("/*", async (c, next) => {
 app.get("/:bucketSlug/:key", async (c) => {
   const { bucketSlug, key } = c.req.param();
   const queries = c.req.query();
-  const parseQuery = schema.transformationQuerySchema.parse(queries);
+  const parseQuery = transformationQuerySchema.parse(queries);
   const searchParams = new URLSearchParams(
     Object.entries(parseQuery)
       .filter(([_, value]) => value !== undefined)
@@ -320,7 +320,7 @@ app.get("/:bucketSlug/:key", async (c) => {
 //   const { bucketSlug, key } = c.req.param();
 
 //   const queries = c.req.query();
-//   const parseQuery = schema.transformationQuerySchema.parse(queries);
+//   const parseQuery = transformationQuerySchema.parse(queries);
 //   const searchParams = new URLSearchParams(
 //     Object.entries(parseQuery)
 //       .filter(([_, value]) => value !== undefined)

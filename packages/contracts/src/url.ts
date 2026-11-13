@@ -1,7 +1,7 @@
 import {
   type TransformationQuerySchema,
   transformationQuerySchema,
-} from "./schema";
+} from "./transformations";
 
 interface props {
   bucket: string;

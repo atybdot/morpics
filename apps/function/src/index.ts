@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { schema } from "@morpics/sdk";
+import { transformationQuerySchema } from "@morpics/contracts";
 import { Hono } from "hono";
 import { cache } from "hono/cache";
 import { cors } from "hono/cors";
@@ -63,7 +63,7 @@ app.post(
 
     url.search = "";
     const { data: params, error } =
-      schema.transformationQuerySchema.safeParse(transformationOpts);
+      transformationQuerySchema.safeParse(transformationOpts);
     if (error) {
       console.error("validation failed");
       return c.json({ error: "validation failed", message: error }, 400);

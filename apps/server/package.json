@@ -20,8 +20,8 @@
     "zod": "catalog:",
     "@morpics/api": "workspace:*",
     "@morpics/auth": "workspace:*",
+    "@morpics/contracts": "workspace:*",
     "@morpics/db": "workspace:*",
-    "@morpics/sdk": "workspace:*",
     "@morpics/buckets": "workspace:*"
   },
   "devDependencies": {

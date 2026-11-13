@@ -63,7 +63,9 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Typecheck
-        run: pnpm --filter function run build
+        # turbo builds workspace deps first: @morpics/contracts ships types
+        # from dist/, so a bare tsc on a fresh clone cannot resolve it.
+        run: pnpm build -F function
 
       - name: Deploy to Vercel
         run: npx --yes vercel@65 deploy --prod --yes --cwd apps/function --token=${{ secrets.VERCEL_TOKEN }}

@@ -1,14 +1,14 @@
+import { bucketStatsSchema } from "@morpics/contracts";
 import { db } from "@morpics/db";
 import { drizzle } from "@morpics/db/drizzle";
 import * as schema from "@morpics/db/schema";
-import z from "zod";
 import { protectedProcedure } from "..";
 
 const queries = {
   stats: protectedProcedure
     .route({ path: "/bucket/stats" })
     .meta({ "description:": "Get an image for a specified bucket " })
-    .input(z.object({ bucket: z.string(), bucketId: z.string() }))
+    .input(bucketStatsSchema)
     .handler(async ({ input }) => {
       const [memberCount, imageCount, transformedImageCount] =
         await Promise.all([

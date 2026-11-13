@@ -1,8 +1,8 @@
+import { transformationGetSchema } from "@morpics/contracts";
 import { db } from "@morpics/db";
 import { drizzle } from "@morpics/db/drizzle";
 import { usageHelpers } from "@morpics/db/helpers/usage";
 import * as schema from "@morpics/db/schema";
-import z from "zod";
 import { protectedProcedure } from "..";
 
 const mutations = {
@@ -60,7 +60,7 @@ const mutations = {
 const queries = {
   get: protectedProcedure
     .route({ path: "/image/transformation", method: "GET" })
-    .input(z.object({ imgId: z.string().min(1) }))
+    .input(transformationGetSchema)
     .handler(async ({ input }) => {
       return await db.query.transformation.findMany({
         where: (f, o) => o.eq(f.imageId, input.imgId),

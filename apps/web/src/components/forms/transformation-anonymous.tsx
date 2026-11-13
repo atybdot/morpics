@@ -1,8 +1,8 @@
 /** biome-ignore-all lint/a11y/useKeyWithClickEvents: <explanation> */
 
 "use client";
-import { schemas } from "@morpics/api/schemas";
-import { fileUploadConfig } from "@morpics/buckets/upload-file-config";
+import { fileUploadConfig } from "@morpics/contracts";
+import { mimeEnum } from "@morpics/db/schema";
 import { useForm, useStore } from "@tanstack/react-form";
 import { RotateCcwIcon, Trash2, Upload } from "lucide-react";
 import { type SVGProps, useEffect, useState } from "react";
@@ -63,7 +63,7 @@ const formSchema = z.object({
   rotate: z.number().min(0),
   blur: z.number().min(0).max(100),
   grayscale: z.number().min(0).max(100),
-  format: z.enum(schemas.mimeEnum.enumValues),
+  format: z.enum(mimeEnum.enumValues),
   quality: z.number().min(1).max(100),
 });
 
@@ -89,7 +89,7 @@ export default function TransformationAnonForm() {
   const [imgDimensions, setImgDimensions] = useState<{
     w: number;
     h: number;
-    type: typeof schemas.mimeEnum.enumValues | string;
+    type: typeof mimeEnum.enumValues | string;
   }>({
     h: 0,
     w: 0,
@@ -481,7 +481,7 @@ export default function TransformationAnonForm() {
                 };
                 const isInvalid =
                   field.state.meta.isTouched && !field.state.meta.isValid;
-                const formatOptions = schemas.mimeEnum.enumValues.map((i) => ({
+                const formatOptions = mimeEnum.enumValues.map((i) => ({
                   value: i,
                   label: renderValue(i),
                 }));

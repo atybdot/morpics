@@ -54,7 +54,7 @@ The rest of `vercel.json`:
   zero-config Hono preset that reads `src/index.ts`, and with detection on you
   get two functions competing for the same routes. One explicit function with
   explicit settings is easier to reason about.
-- `buildCommand` builds `@morpics/sdk` before typechecking, because that
+- `buildCommand` builds `@morpics/contracts` before typechecking, because that
   package publishes `dist/index.mjs` and `dist/index.d.mts` only. A fresh clone
   has no `dist`, so importing the schema without building the package first
   fails.

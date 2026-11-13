@@ -35,3 +35,7 @@ export type TransformationQuerySchema = z.infer<
 //   transformationQuerySchema,
 //   { target: "draft-7" },
 // );
+
+export const transformationGetSchema = z.object({
+  imgId: z.string().min(1),
+});

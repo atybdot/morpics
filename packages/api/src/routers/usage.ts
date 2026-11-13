@@ -1,6 +1,5 @@
+import { updateUsageSchema } from "@morpics/contracts";
 import { usageHelpers } from "@morpics/db/helpers/usage";
-import { USAGE_METRIC_KEYS } from "@morpics/db/schema/subscription";
-import z from "zod";
 import { protectedProcedure } from "..";
 
 export const usageRoutes = {
@@ -8,18 +7,7 @@ export const usageRoutes = {
     .route({
       method: "POST",
     })
-    .input(
-      z.object({
-        usage: z
-          .object({
-            id: z.enum(USAGE_METRIC_KEYS),
-            method: z.enum(["inc", "dec"]),
-            value: z.number().min(1),
-            orgId: z.string().optional(), // Required for seats operations
-          })
-          .array(),
-      }),
-    )
+    .input(updateUsageSchema)
     .handler(async ({ input, context }) => {
       await Promise.all(
         input.usage.map(async (item) => {

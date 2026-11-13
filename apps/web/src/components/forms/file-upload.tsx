@@ -1,5 +1,5 @@
 "use client";
-import { fileUploadConfig } from "@morpics/buckets/upload-file-config";
+import { fileUploadConfig } from "@morpics/contracts";
 import { useMutation } from "@tanstack/react-query";
 
 import { useRouter } from "next/navigation";
