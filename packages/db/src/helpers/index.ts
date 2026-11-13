@@ -1,5 +1,5 @@
 import { db } from "..";
-import { drizzle } from "../dirzzle";
+import { drizzle } from "../drizzle";
 import { member, user } from "../schema";
 
 export const getOrgOwner = async (orgId: string, userId?: string) => {

@@ -15,6 +15,9 @@
     },
     "packages/sdk": {
       "proxy": false
+    },
+    "packages/db": {
+      "proxy": false
     }
   }
 }

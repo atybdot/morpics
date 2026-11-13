@@ -1,4 +1,4 @@
-import { drizzle } from "../dirzzle";
+import { drizzle } from "../drizzle";
 import { db } from "../index";
 import { PRICING_TABLE, type UserTier } from "../schema/constants";
 import {

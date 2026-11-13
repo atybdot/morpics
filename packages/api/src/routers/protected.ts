@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { r2Client } from "@morpics/buckets/server";
 import { generatePresingedURL } from "@morpics/buckets/utils";
 import { db } from "@morpics/db";
-import { drizzle } from "@morpics/db/dirzzle";
+import { drizzle } from "@morpics/db/drizzle";
 import * as schemas from "@morpics/db/schema";
 import z from "zod";
 import { protectedProcedure } from "..";

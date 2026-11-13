@@ -7,7 +7,7 @@ import {
   webhooks,
 } from "@dodopayments/better-auth";
 import { db } from "@morpics/db";
-import { drizzle } from "@morpics/db/dirzzle";
+import { drizzle } from "@morpics/db/drizzle";
 import { getOrgOwner } from "@morpics/db/helpers/index";
 import { usageHelpers } from "@morpics/db/helpers/usage";
 import * as schema from "@morpics/db/schema/auth";

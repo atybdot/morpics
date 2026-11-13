@@ -1,5 +1,5 @@
 import { db } from "@morpics/db";
-import { drizzle } from "@morpics/db/dirzzle";
+import { drizzle } from "@morpics/db/drizzle";
 import { usageHelpers } from "@morpics/db/helpers/usage";
 import * as schema from "@morpics/db/schema";
 import z from "zod";

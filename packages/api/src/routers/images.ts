@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { r2Client } from "@morpics/buckets/server";
 import { generatePreSignedURL, toSlug } from "@morpics/buckets/utils";
 import { db } from "@morpics/db";
-import { drizzle } from "@morpics/db/dirzzle";
+import { drizzle } from "@morpics/db/drizzle";
 import { usageHelpers } from "@morpics/db/helpers/usage";
 import * as schema from "@morpics/db/schema";
 import type { UserTier } from "@morpics/db/schema/constants";
