@@ -1,0 +1,68 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Worker name matches the `morpics-*` convention used by `morpics-api-server`.
+  "name": "morpics-web",
+  // Build output of `opennextjs-cloudflare build`. Do not change these paths.
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": [
+    // Node.js APIs, required by the adapter.
+    "nodejs_compat",
+    // Lets server code fetch public URLs (the PostHog rewrites in next.config.ts).
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // Self-reference, required for revalidation. Must match "name" above.
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "morpics-web"
+    }
+  ],
+  // Incremental cache (SSG/ISR + data cache). Required by `opennextjs-cloudflare
+  // preview|deploy` when open-next.config.ts uses the R2 incremental cache.
+  // Create the bucket once per account before the first deploy:
+  //   wrangler r2 bucket create morpics-web-cache
+  "r2_buckets": [
+    {
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "morpics-web-cache"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "NEXT_CACHE_DO_QUEUE",
+        "class_name": "DOQueueHandler"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["DOQueueHandler"]
+    }
+  ],
+  // Next.js image optimization through Cloudflare Images.
+  // Requires Transform Images enabled on the mor.pics zone; see the report.
+  "images": {
+    "binding": "IMAGES"
+  },
+  "routes": [
+    {
+      "pattern": "mor.pics",
+      "custom_domain": true
+    }
+  ],
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true,
+      "persist": true
+    }
+  }
+}

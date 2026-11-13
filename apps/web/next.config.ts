@@ -1,3 +1,4 @@
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -30,3 +31,8 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+// Wire local `next dev` to the bindings in wrangler.jsonc so dev matches the
+// Workers runtime. Only applies in development; `next build` and the OpenNext
+// worker build are unaffected.
+initOpenNextCloudflareForDev();

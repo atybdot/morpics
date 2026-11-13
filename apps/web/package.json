@@ -5,6 +5,11 @@
   "scripts": {
     "dev": "node ./scripts/dev.mjs",
     "build": "next build",
+    "build:worker": "opennextjs-cloudflare build",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "start": "next start"
   },
   "dependencies": {
@@ -44,6 +49,7 @@
   },
   "devDependencies": {
     "@morpics/config": "workspace:*",
+    "@opennextjs/cloudflare": "1.15.1",
     "@tailwindcss/postcss": "catalog:",
     "@tanstack/react-query-devtools": "^5.85.5",
     "@types/node": "catalog:",
@@ -51,6 +57,7 @@
     "@types/react-dom": "catalog:",
     "babel-plugin-react-compiler": "^1.0.0",
     "tailwindcss": "catalog:",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "wrangler": "^4.160.1"
   }
 }
