@@ -11,6 +11,7 @@
       "**",
       "!**/_*",
       "!**/.next",
+      "!**/.open-next",
       "!**/dist",
       "!**/.turbo",
       "!**/dev-dist",
@@ -23,7 +24,9 @@
       "!**/.wrangler",
       "!**/.alchemy",
       "!**/.svelte-kit",
-      "!**/.source"
+      "!**/.source",
+      "!**/worker-configuration.d.ts",
+      "!remocn"
     ]
   },
   "formatter": {
