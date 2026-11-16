@@ -256,6 +256,12 @@ app.get("/:bucketSlug/:key", async (c) => {
     : upstreamType?.startsWith("image/") && !upstreamType.includes("undefined")
       ? upstreamType
       : "application/octet-stream";
+  // transformation_metadata.mimetype is a pg enum, so a free-form header value
+  // cannot be stored. Anything outside the enum falls back to jpeg.
+  const isMimeType = (
+    value: string,
+  ): value is (typeof tables.mimeEnum.enumValues)[number] =>
+    (tables.mimeEnum.enumValues as readonly string[]).includes(value);
   await env.IMAGES.put(`${bucketSlug}/${key}/${searchParams}`, file, {
     httpMetadata: { contentType },
   }).then(async (img) => {
@@ -274,7 +280,7 @@ app.get("/:bucketSlug/:key", async (c) => {
           db.insert(tables.transformation_metadata)
             .values({
               fileSize: file.byteLength,
-              mimetype: contentType,
+              mimetype: isMimeType(contentType) ? contentType : "image/jpeg",
               height: parseQuery.h as number,
               width: parseQuery.w as number,
               rotate: parseQuery.r as number,
