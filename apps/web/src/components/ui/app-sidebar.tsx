@@ -50,6 +50,13 @@ type SidebarItem = SidebarItembase & {
     | ({ as: "a" } & React.ComponentProps<"a">)
     | ({ as: "button" } & ButtonProps)
   );
+
+// `item` is the rest of a discriminated union, so `href` only exists on the
+// anchor variant. Narrow it instead of casting at every call site.
+function hrefOf(item: object): string | undefined {
+  return "href" in item ? (item.href as string | undefined) : undefined;
+}
+
 export function AppSidebar() {
   const { toggleSidebar } = useSidebar();
   const { data: session, isPending, refetch } = authClient.useSession();
@@ -128,17 +135,15 @@ export function AppSidebar() {
         as: "button",
         icon: PiCreditCard,
         onClick: async () => {
-          toast.promise(authClient.dodopayments.customer.portal(), {
-            loading: "Redirecting to Billing Portal",
-            success: ({ error }) => {
-              if (error) {
-                console.error("[PORTAL ERROR]", error);
-
-                throw toast.error(error.message);
-              }
-              return "Redirected";
-            },
-          });
+          const { data, error } =
+            await authClient.dodopayments.customer.portal();
+          if (error) {
+            toast.error(error.message ?? "could not open billing portal");
+            return;
+          }
+          if (data?.url) {
+            window.location.href = data.url;
+          }
         },
       },
       {
@@ -192,8 +197,7 @@ export function AppSidebar() {
                           <Link {...item} />
                         )
                       }
-                      //@ts-expect-error
-                      isActive={pathname === item?.href}
+                      isActive={pathname === hrefOf(item)}
                       className={cn(
                         "font-light text-muted-foreground relative",
                         // item?.className,
@@ -202,7 +206,7 @@ export function AppSidebar() {
                       <Icon className="stroke-1" />
                       <span>{title}</span>
 
-                      {pathname === item?.href && (
+                      {pathname === hrefOf(item) && (
                         <div className="pl-0.5 inset-y-0 absolute bg-primary left-0" />
                       )}
                     </SidebarMenuButton>
@@ -216,8 +220,8 @@ export function AppSidebar() {
         <SidebarGroup className="">
           <SidebarGroupContent>
             <SidebarMenu>
-              {navItems.profile.map(({ as, ...item }) => (
-                <SidebarMenuItem key={item.title} className="relative">
+              {navItems.profile.map(({ as, title, icon: Icon, ...item }) => (
+                <SidebarMenuItem key={title} className="relative">
                   <SidebarMenuButton
                     render={
                       as === "button" ? (
@@ -227,16 +231,15 @@ export function AppSidebar() {
                         <Link {...item} />
                       )
                     }
-                    //@ts-expect-error
-                    isActive={pathname === item?.href}
+                    isActive={pathname === hrefOf(item)}
                     className={cn(
                       "font-light text-muted-foreground relative",
                       // item?.className,
                     )}
                   >
-                    <item.icon className="stroke-1" />
-                    <span className="">{item.title}</span>
-                    {pathname === item?.href && (
+                    <Icon className="stroke-1" />
+                    <span className="">{title}</span>
+                    {pathname === hrefOf(item) && (
                       <div className="pl-0.5 inset-y-0 absolute bg-primary left-0" />
                     )}
                   </SidebarMenuButton>
@@ -249,8 +252,8 @@ export function AppSidebar() {
         <SidebarGroup className="">
           <SidebarGroupContent>
             <SidebarMenu>
-              {navItems.bottom.map(({ as, ...item }) => (
-                <SidebarMenuItem key={item.title} className="relative">
+              {navItems.bottom.map(({ as, title, icon: Icon, ...item }) => (
+                <SidebarMenuItem key={title} className="relative">
                   <SidebarMenuButton
                     render={
                       as === "button" ? (
@@ -260,13 +263,12 @@ export function AppSidebar() {
                         <Link {...item} />
                       )
                     }
-                    //@ts-expect-error
-                    isActive={pathname === item?.href}
+                    isActive={pathname === hrefOf(item)}
                     className={cn("font-light text-muted-foreground relative")}
                   >
-                    <item.icon className="stroke-1" />
-                    <span className="">{item.title}</span>
-                    {pathname === item?.href && (
+                    <Icon className="stroke-1" />
+                    <span className="">{title}</span>
+                    {pathname === hrefOf(item) && (
                       <div className="pl-0.5 inset-y-0 absolute bg-primary left-0" />
                     )}
                   </SidebarMenuButton>
@@ -280,8 +282,8 @@ export function AppSidebar() {
         <SidebarGroup className="">
           <SidebarGroupContent>
             <SidebarMenu>
-              {navItems.socials.map(({ as, ...item }) => (
-                <SidebarMenuItem key={item.title} className="relative">
+              {navItems.socials.map(({ as, title, icon: Icon, ...item }) => (
+                <SidebarMenuItem key={title} className="relative">
                   <SidebarMenuButton
                     render={
                       as === "button" ? (
@@ -291,15 +293,14 @@ export function AppSidebar() {
                         <Link {...item} />
                       )
                     }
-                    //@ts-expect-error
-                    isActive={pathname === item?.href}
+                    isActive={pathname === hrefOf(item)}
                     className={cn(
                       "font-light text-muted-foreground relative",
                       // item?.className,
                     )}
                   >
-                    <item.icon className="stroke-1" />
-                    <span className="">{item.title}</span>
+                    <Icon className="stroke-1" />
+                    <span className="">{title}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}

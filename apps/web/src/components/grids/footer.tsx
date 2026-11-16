@@ -101,8 +101,8 @@ function Footer() {
               className=" flex items-center justify-center gap-1.5 text-foreground"
             >
               <img
-                src={"https://atyb.me/favicon-16x16.png"}
-                className="inline aspect-square -mt-1"
+                src={"https://avatars.githubusercontent.com/u/180611249?v=4"}
+                className="inline aspect-square -mt-1 size-4.5 rounded-full"
               />
               <span className="">atyb</span>
             </Link>
