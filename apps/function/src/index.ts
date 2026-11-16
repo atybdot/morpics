@@ -114,9 +114,31 @@ app.post(
     }
 
     // // Process the image
-    const transformedImage = await sharpInstance.toBuffer();
+    // sharp's prebuilt libvips cannot encode every format the schema allows
+    // (JP2 needs OpenJPEG, for example). Fail with 4xx instead of a 500.
+    const encoded = await sharpInstance
+      .toBuffer({ resolveWithObject: true })
+      .catch((err) => {
+        console.error("[transform] encode failed:", err);
+        return null;
+      });
+    if (!encoded) {
+      return c.json(
+        {
+          error: "unsupported output format",
+          format: params.format ?? "unknown",
+        },
+        422,
+      );
+    }
+    const { data: transformedImage, info } = encoded;
     const headers = new Headers();
-    headers.append("Content-Type", `image/${params.format}`);
+    // sharp reports AVIF as "heif", so prefer the requested subtype and only
+    // fall back to the real output format when the caller asked for none.
+    headers.append(
+      "Content-Type",
+      params.format ? `image/${params.format}` : `image/${info.format}`,
+    );
     if (params.h) {
       headers.append("x-height", params.h.toString());
     }

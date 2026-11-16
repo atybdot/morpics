@@ -5,7 +5,7 @@ export const transformationQuerySchema = z.object({
   w: z.coerce.number().min(1, "weight can not be smaller that 1px").optional(),
   r: z.coerce.number().optional(),
   quality: z.coerce.number().min(10).max(100).optional(),
-  format: z.enum(["png", "webp", "avif", "jpeg", "tiff", "jp2"]).optional(),
+  format: z.enum(["png", "webp", "avif", "jpeg", "tiff"]).optional(),
   fit: z.enum(["contain", "cover", "fill", "inside", "outside"]).optional(),
   position: z
     .enum([

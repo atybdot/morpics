@@ -245,11 +245,19 @@ app.get("/:bucketSlug/:key", async (c) => {
     },
   });
   if (!res.ok) {
-    return c.json({ error: "unable to transform image" }, 505);
+    return c.json({ error: "unable to transform image" }, 502);
   }
   const file = Buffer.from(await res.arrayBuffer());
+  // Without an explicit format the function keeps the source format, so
+  // "image/${parseQuery.format}" would store and serve "image/undefined".
+  const upstreamType = res.headers.get("content-type");
+  const contentType = parseQuery.format
+    ? `image/${parseQuery.format}`
+    : upstreamType?.startsWith("image/") && !upstreamType.includes("undefined")
+      ? upstreamType
+      : "application/octet-stream";
   await env.IMAGES.put(`${bucketSlug}/${key}/${searchParams}`, file, {
-    httpMetadata: { contentType: `image/${parseQuery.format}` },
+    httpMetadata: { contentType },
   }).then(async (img) => {
     await Promise.all([
       db
@@ -266,9 +274,7 @@ app.get("/:bucketSlug/:key", async (c) => {
           db.insert(tables.transformation_metadata)
             .values({
               fileSize: file.byteLength,
-              mimetype: parseQuery?.format
-                ? `image/${parseQuery.format}`
-                : "image/jpeg",
+              mimetype: contentType,
               height: parseQuery.h as number,
               width: parseQuery.w as number,
               rotate: parseQuery.r as number,
@@ -305,7 +311,7 @@ app.get("/:bucketSlug/:key", async (c) => {
     return c.body(file, {
       headers: {
         Etag: img.httpEtag,
-        "Content-Type": `image/${parseQuery.format}`,
+        "Content-Type": contentType,
         "Content-Length": String(file.byteLength),
         "Cache-Control":
           "public, max-age=31536000, stale-while-revalidate=216000",
