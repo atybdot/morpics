@@ -41,22 +41,13 @@ function Slider({
     }
   }, [value]);
 
-  const handleValueChange = (
-    newValue: number | readonly number[],
-    eventDetails: {
-      reason: "none";
-      event: Event;
-      cancel: () => void;
-      allowPropagation: () => void;
-      isCanceled: boolean;
-      isPropagationAllowed: boolean;
-    },
-    activeThumbIndex: number,
-  ) => {
+  const handleValueChange: NonNullable<
+    React.ComponentProps<typeof SliderPrimitive.Root>["onValueChange"]
+  > = (newValue, eventDetails) => {
     const values = Array.isArray(newValue) ? [...newValue] : [newValue];
     setInternalValues(values);
     if (onValueChange) {
-      onValueChange(values, eventDetails, activeThumbIndex);
+      onValueChange(values, eventDetails);
     }
   };
 
