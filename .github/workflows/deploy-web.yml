@@ -62,7 +62,10 @@ jobs:
         run: pnpm build -F web
 
       - name: Build OpenNext worker
-        run: pnpm --filter web exec opennextjs-cloudflare build --skipNextBuild
+        # Full build, not --skipNextBuild: OpenNext runs its own `next build`
+        # because it needs .next/standalone, which a plain `next build` does not
+        # produce. The turbo build above exists to build workspace packages.
+        run: pnpm --filter web exec opennextjs-cloudflare build
 
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v4
