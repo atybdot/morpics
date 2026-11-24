@@ -1,0 +1,40 @@
+{
+  // Temporary preview worker. No custom domains, so it only answers on
+  // <name>.<account>.workers.dev. Delete with:
+  //   pnpm --filter server exec wrangler delete --config wrangler.preview.jsonc
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "morpics-api-preview",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-06-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "vars": {
+    // development keeps Dodo in test mode and leaves /api-reference open.
+    "NODE_ENV": "development",
+    "R2_BUCKET_NAME": "morpics",
+    "FRONTEND_URL": "https://morpics-web-preview.atybdot.workers.dev",
+    "BACKEND_URL": "https://morpics-api-preview.atybdot.workers.dev",
+    "BETTER_AUTH_URL": "https://morpics-api-preview.atybdot.workers.dev",
+    "FUNCTION_URL": "https://transform.mor.pics/"
+  },
+  "r2_buckets": [
+    {
+      "binding": "IMAGES",
+      "bucket_name": "morpics"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "AUTH_KV",
+      "id": "5b0669786c9c479a87898fad16f1b138"
+    }
+  ],
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true,
+      "persist": true
+    }
+  }
+}

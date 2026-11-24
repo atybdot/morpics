@@ -5,8 +5,10 @@
     "node": "22.x"
   },
   "dependencies": {
-    "@hono/zod-validator": "^0.7.5",
     "@hono/node-server": "catalog:",
+    "@hono/zod-validator": "^0.7.5",
+    "@img/sharp-libvips-linux-x64": "1.2.4",
+    "@img/sharp-linux-x64": "0.34.5",
     "@morpics/contracts": "workspace:*",
     "@t3-oss/env-core": "catalog:",
     "dotenv": "catalog:",
