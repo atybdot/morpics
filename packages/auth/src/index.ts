@@ -27,10 +27,25 @@ export const dodoPayments = new DodoPayments({
   environment: env.NODE_ENV === "production" ? "live_mode" : "test_mode",
 });
 
-// Shared cookie domain: ".mor.pics" in prod so mor.pics + api.mor.pics share
-// the session, ".morpics.localhost" under portless so morpics.localhost +
-// api.morpics.localhost share it. A hardcoded ".mor.pics" breaks local auth
-// because browsers reject cookies for a domain that doesn't match the host.
+// Shared cookie domain derived from the frontend host, so the web and API
+// origins actually share a session:
+//   mor.pics            -> .mor.pics
+//   morpics.localhost   -> .morpics.localhost (portless)
+//   x.atybdot.workers.dev -> .atybdot.workers.dev (preview workers)
+// A hardcoded ".mor.pics" makes preview and local login fail, because browsers
+// reject a cookie whose Domain does not match the page host.
+function resolveCookieDomain(hostname: string): string | undefined {
+  if (!hostname) return undefined;
+  if (hostname.endsWith(".localhost")) return `.${hostname}`;
+  const labels = hostname.split(".");
+  if (labels.length < 2) return undefined;
+  // workers.dev is a public suffix, so the account subdomain is the real site.
+  if (hostname.endsWith(".workers.dev")) {
+    return `.${labels.slice(-3).join(".")}`;
+  }
+  return `.${labels.slice(-2).join(".")}`;
+}
+
 const frontendHostname = (() => {
   try {
     return new URL(env.FRONTEND_URL).hostname;
@@ -38,9 +53,7 @@ const frontendHostname = (() => {
     return "";
   }
 })();
-const cookieDomain = frontendHostname.endsWith(".localhost")
-  ? `.${frontendHostname}`
-  : ".mor.pics";
+const cookieDomain = resolveCookieDomain(frontendHostname);
 export const auth = betterAuth({
   appName: "morpics",
   secret: env.BETTER_AUTH_SECRET,
@@ -281,10 +294,9 @@ export const auth = betterAuth({
   advanced: {
     cookiePrefix: "morpics",
     useSecureCookies: true,
-    crossSubDomainCookies: {
-      enabled: true,
-      domain: cookieDomain,
-    },
+    crossSubDomainCookies: cookieDomain
+      ? { enabled: true, domain: cookieDomain }
+      : { enabled: false, domain: "" },
   },
   trustedOrigins: [
     env.BACKEND_URL,
