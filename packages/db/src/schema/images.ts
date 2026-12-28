@@ -1,5 +1,6 @@
 import { relations } from "drizzle-orm";
 import {
+  index,
   integer,
   pgTable,
   primaryKey,
@@ -10,25 +11,35 @@ import {
 import { organization, user } from "./auth";
 import { imageStatusEnum, mimeEnum } from "./enums";
 
-export const image = pgTable("images", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  key: text("image_key").notNull().unique(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  bucket_slug: text("bucket_slug")
-    .notNull()
-    .references(() => organization.slug, { onDelete: "cascade" }),
+export const image = pgTable(
+  "images",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    key: text("image_key").notNull().unique(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    bucket_slug: text("bucket_slug")
+      .notNull()
+      .references(() => organization.slug, { onDelete: "cascade" }),
 
-  uploadingStatus: imageStatusEnum("status").notNull().default("pending"),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .defaultNow()
-    .notNull()
-    .$onUpdate(() => new Date()),
-});
+    uploadingStatus: imageStatusEnum("status").notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    index("images_bucket_status_created_at_idx").on(
+      table.bucket_slug,
+      table.uploadingStatus,
+      table.createdAt,
+    ),
+  ],
+);
 
 export const tag = pgTable("tags", {
   id: uuid("id").primaryKey().defaultRandom(),

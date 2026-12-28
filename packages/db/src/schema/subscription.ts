@@ -1,5 +1,6 @@
 import {
   boolean,
+  index,
   integer,
   jsonb,
   pgTable,
@@ -31,33 +32,37 @@ export const subscription = pgTable("subscription", {
     .notNull(),
 });
 
-export const usage = pgTable("usage", {
-  id: text("id")
-    .primaryKey()
-    .$default(() => nanoid()),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  transformations: integer("transformations").default(0).notNull(),
-  storage: integer("storage").default(0).notNull(),
-  cache: integer("cache").default(0).notNull(),
-  buckets: integer("buckets").default(0).notNull(),
-  seats: jsonb("seats").$type<SeatEntry[]>().default([]).notNull(),
-  bandwidth: integer("bandwidth").default(0).notNull(),
+export const usage = pgTable(
+  "usage",
+  {
+    id: text("id")
+      .primaryKey()
+      .$default(() => nanoid()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    transformations: integer("transformations").default(0).notNull(),
+    storage: integer("storage").default(0).notNull(),
+    cache: integer("cache").default(0).notNull(),
+    buckets: integer("buckets").default(0).notNull(),
+    seats: jsonb("seats").$type<SeatEntry[]>().default([]).notNull(),
+    bandwidth: integer("bandwidth").default(0).notNull(),
 
-  cycleStart: timestamp("cycle_start").notNull().defaultNow(),
-  cycleEnd: timestamp("cycle_end")
-    .$defaultFn(() => {
-      const date = new Date();
-      date.setMonth(date.getMonth() + 1);
-      return date;
-    })
-    .notNull(),
-  updatedAt: timestamp("updated_at")
-    .defaultNow()
-    .$onUpdate(() => new Date())
-    .notNull(),
-});
+    cycleStart: timestamp("cycle_start").notNull().defaultNow(),
+    cycleEnd: timestamp("cycle_end")
+      .$defaultFn(() => {
+        const date = new Date();
+        date.setMonth(date.getMonth() + 1);
+        return date;
+      })
+      .notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [index("usage_user_id_idx").on(table.userId)],
+);
 
 // Extract metric columns - these are the trackable usage metrics
 export const USAGE_METRIC_KEYS = [

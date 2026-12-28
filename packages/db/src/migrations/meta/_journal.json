@@ -127,6 +127,13 @@
       "when": 1790660215179,
       "tag": "0017_giant_maestro",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798432378142,
+      "tag": "0018_hot_path_indexes",
+      "breakpoints": true
     }
   ]
 }
