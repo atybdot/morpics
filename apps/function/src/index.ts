@@ -11,6 +11,23 @@ import z from "zod";
 import { env } from "../env.js";
 
 type Variables = JwtVariables;
+
+interface ImageJwtClaims {
+  bucket?: unknown;
+  key?: unknown;
+  searchKey?: unknown;
+  sourceHost?: unknown;
+}
+
+const transformBodySchema = z
+  .object({
+    url: z.url().optional(),
+    sourceUrl: z.url().optional(),
+  })
+  .refine((value) => value.url || value.sourceUrl, {
+    message: "url or sourceUrl is required",
+  });
+
 const app = new Hono<{ Variables: Variables }>().use(logger());
 app.get("/favicon.ico", (c) =>
   c.redirect("https://mor.pics/favicon/favicon.ico"),
@@ -53,15 +70,56 @@ app.post(
     cacheControl: "public, max-age=31536000, stale-while-revalidate=86400",
     cacheableStatusCodes: [200],
   }),
-  zValidator("json", z.object({ url: z.url() })),
+  zValidator("json", transformBodySchema),
   etag(),
   async (c) => {
-    const { url: body } = c.req.valid("json");
+    const { url: legacyUrl, sourceUrl } = c.req.valid("json");
+    const claims = c.get("jwtPayload") as ImageJwtClaims;
+    if (
+      typeof claims.bucket !== "string" ||
+      typeof claims.key !== "string" ||
+      typeof claims.searchKey !== "string"
+    ) {
+      return c.json({ error: "invalid token claims" }, 400);
+    }
+    const expectedPath = `/${claims.bucket}/${claims.key}`;
 
-    const url = new URL(body);
-    const transformationOpts = Object.fromEntries(url.searchParams.entries());
+    let fetchUrl: string;
+    let fetchInit: RequestInit | undefined;
+    let transformationOpts: Record<string, string>;
 
-    url.search = "";
+    if (sourceUrl) {
+      const source = new URL(sourceUrl);
+      if (
+        typeof claims.sourceHost !== "string" ||
+        source.origin !== claims.sourceHost
+      ) {
+        return c.json({ error: "source URL host does not match token" }, 403);
+      }
+      if (source.pathname !== expectedPath) {
+        return c.json({ error: "source URL path does not match token" }, 403);
+      }
+      fetchUrl = source.href;
+      fetchInit = { redirect: "error" };
+      transformationOpts = Object.fromEntries(
+        new URLSearchParams(claims.searchKey).entries(),
+      );
+    } else {
+      if (!legacyUrl) {
+        return c.json({ error: "url or sourceUrl is required" }, 400);
+      }
+      const legacy = new URL(legacyUrl);
+      if (legacy.origin !== new URL(env.BACKEND_URL).origin) {
+        return c.json({ error: "legacy URL origin not allowed" }, 403);
+      }
+      if (legacy.pathname !== expectedPath) {
+        return c.json({ error: "legacy URL path does not match token" }, 403);
+      }
+      transformationOpts = Object.fromEntries(legacy.searchParams.entries());
+      legacy.search = "";
+      fetchUrl = legacy.href;
+    }
+
     const { data: params, error } =
       transformationQuerySchema.safeParse(transformationOpts);
     if (error) {
@@ -75,7 +133,7 @@ app.post(
     // Fetch image from URL
     let imageBuffer: Buffer;
     try {
-      imageBuffer = await getImageFromUrl(url.href);
+      imageBuffer = await getImageFromUrl(fetchUrl, fetchInit);
     } catch (err) {
       console.error("Fetching failed");
       return c.json(
@@ -159,8 +217,11 @@ export default app;
 /**
  * Fetches an image from a URL
  */
-async function getImageFromUrl(url: string): Promise<Buffer> {
-  const response = await fetch(url);
+async function getImageFromUrl(
+  url: string,
+  init?: RequestInit,
+): Promise<Buffer> {
+  const response = await fetch(url, init);
 
   if (!response.ok) {
     throw new Error(`Failed to fetch image: ${response.statusText}`);

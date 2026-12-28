@@ -2,6 +2,8 @@ import { env } from "cloudflare:workers";
 import { createContext } from "@morpics/api/context";
 import { appRouter } from "@morpics/api/routers/index";
 import { auth } from "@morpics/auth";
+import { r2Client } from "@morpics/buckets/server";
+import { generatePreSignedGetURL } from "@morpics/buckets/utils";
 import { transformationQuerySchema } from "@morpics/contracts";
 import { db } from "@morpics/db";
 import { usageHelpers } from "@morpics/db/helpers/usage";
@@ -228,6 +230,11 @@ app.get("/:bucketSlug/:key", async (c) => {
     }
   }
 
+  const sourceUrl = await generatePreSignedGetURL({
+    key: `${bucketSlug}/${key}`,
+    client: r2Client,
+    bucketName: env.R2_BUCKET_NAME,
+  });
   const jwtPayload = await sign(
     {
       iss: env.JWT_ISSUER,
@@ -235,6 +242,7 @@ app.get("/:bucketSlug/:key", async (c) => {
       bucket: bucketSlug,
       key: key,
       searchKey: searchParams,
+      sourceHost: new URL(sourceUrl).origin,
     },
     env.JWT_SECRET,
   );
@@ -243,6 +251,7 @@ app.get("/:bucketSlug/:key", async (c) => {
     method: "POST",
     body: JSON.stringify({
       url: newURL.toString(),
+      sourceUrl,
     }),
     headers: {
       Authorization: `Bearer ${jwtPayload}`,

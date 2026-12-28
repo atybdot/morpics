@@ -26,6 +26,14 @@ vi.mock("@morpics/auth", () => ({
   auth: { handler: async () => new Response("ok") },
 }));
 vi.mock("@morpics/buckets/server", () => ({ r2Client: {} }));
+vi.mock("@morpics/buckets/utils", () => ({
+  generatePreSignedGetURL: vi.fn(
+    async () =>
+      "https://morpics.abc.r2.cloudflarestorage.com/bucket/photo?X-Amz-Signature=abc&X-Amz-Expires=60",
+  ),
+  generatePreSignedURL: vi.fn(),
+  toSlug: (value: string) => value,
+}));
 vi.mock("../apps/server/src/lib/utils", () => ({ getOwner }));
 vi.mock("@morpics/db", () => ({
   db: {

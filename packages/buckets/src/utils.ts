@@ -1,4 +1,4 @@
-import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { R2Client } from "./types";
 
@@ -37,6 +37,28 @@ export const generatePreSignedURL = async ({
 
   return { urls: successfulUrls };
 };
+
+export const generatePreSignedGetURL = async ({
+  key,
+  client,
+  bucketName,
+  expiresIn = 60,
+}: {
+  key: string;
+  client: R2Client;
+  bucketName: string;
+  expiresIn?: number;
+}) => {
+  return getSignedUrl(
+    client,
+    new GetObjectCommand({
+      Bucket: bucketName,
+      Key: key,
+    }),
+    { expiresIn },
+  );
+};
+
 export const toSlug = (str: string) => {
   return str
     .toLowerCase()
