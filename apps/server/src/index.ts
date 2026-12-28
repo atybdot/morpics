@@ -138,7 +138,8 @@ app.get("/:bucketSlug/:key", async (c) => {
     return c.json({ error: "Organization or owner not found" }, 404);
   }
 
-  const usage = await usageHelpers.getUsage(owner.owner.userId as string);
+  const usage =
+    owner.usage ?? (await usageHelpers.getUsage(owner.owner.userId as string));
   const userTier = owner.user.activeTier as UserTier;
 
   if (

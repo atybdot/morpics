@@ -9,6 +9,18 @@ export default defineConfig({
   resolve: {
     alias: [
       {
+        find: "cloudflare:workers",
+        replacement: source("tests/stubs/cloudflare-workers.ts"),
+      },
+      {
+        find: "@morpics/db/schema/subscription",
+        replacement: source("packages/db/src/schema/subscription.ts"),
+      },
+      {
+        find: "@morpics/db/schema/constants",
+        replacement: source("packages/db/src/schema/constants.ts"),
+      },
+      {
         find: "@morpics/db/schema",
         replacement: source("packages/db/src/schema/index.ts"),
       },
