@@ -5,6 +5,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { mimeEnum } from "./enums";
@@ -27,7 +28,7 @@ export const transformation = pgTable(
   },
   (table) => [
     index("transformation_image_id_idx").on(table.imageId),
-    index("transformation_cache_lookup_idx").on(
+    uniqueIndex("transformation_cache_lookup_idx").on(
       table.bucket,
       table.key,
       table.transformation_query,
