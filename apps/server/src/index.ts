@@ -261,12 +261,6 @@ app.get("/:bucketSlug/:key", async (c) => {
     : upstreamType?.startsWith("image/") && !upstreamType.includes("undefined")
       ? upstreamType
       : "application/octet-stream";
-  // transformation_metadata.mimetype is a pg enum, so a free-form header value
-  // cannot be stored. Anything outside the enum falls back to jpeg.
-  const isMimeType = (
-    value: string,
-  ): value is (typeof tables.mimeEnum.enumValues)[number] =>
-    (tables.mimeEnum.enumValues as readonly string[]).includes(value);
   const img = await env.IMAGES.put(
     `${bucketSlug}/${key}/${searchParams}`,
     file,
@@ -285,33 +279,7 @@ app.get("/:bucketSlug/:key", async (c) => {
         transformation_query: searchParams,
       })
       .onConflictDoNothing()
-      .returning()
-      .then(async (d) => {
-        const transformation = d[0];
-        if (!transformation) return;
-        const tr = await db
-          .insert(tables.transformation_metadata)
-          .values({
-            fileSize: file.byteLength,
-            mimetype: isMimeType(contentType) ? contentType : "image/jpeg",
-            height: parseQuery.h as number,
-            width: parseQuery.w as number,
-            rotate: parseQuery.r as number,
-            quality: parseQuery.quality as number,
-            transformationId: transformation.id,
-          })
-          .returning();
-        const transformationMetadata = tr[0];
-        if (!transformationMetadata) return;
-        await db
-          .insert(tables.filters)
-          .values({
-            blur: parseQuery.blur as number,
-            grayscale: parseQuery.grayscale as boolean,
-            transformationMetadataId: transformationMetadata.id,
-          })
-          .returning();
-      }),
+      .returning(),
     usageHelpers.incrementMetrics({
       userId: owner.owner.userId as string,
       values: {
