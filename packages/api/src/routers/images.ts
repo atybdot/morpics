@@ -16,6 +16,7 @@ import * as schema from "@morpics/db/schema";
 import type { UserTier } from "@morpics/db/schema/constants";
 import { imageInfoSchema, updateInfoSchema } from "@morpics/db/zod";
 import { protectedProcedure } from "..";
+import { buildPendingImagesUpsert } from "../lib/pending-images";
 
 const mutations = {
   getPreSignedUrl: protectedProcedure
@@ -32,42 +33,23 @@ const mutations = {
       if (!canUploadImage) {
         throw errors.QUOTA_EXHAUST({ data: { metric: "storage" } });
       }
-      try {
-        const createImagesPromises = await Promise.allSettled(
-          input.keys.map((key) => {
-            return db
-              .insert(schema.image)
-              .values({
-                key: `${input.bucket}/${key}`,
-                userId: session.user.id,
-                bucket_slug: input.bucket,
-                uploadingStatus: "pending",
-              })
-              .onConflictDoUpdate({
-                target: schema.image.key,
-                set: { key },
-              })
-              .returning();
-          }),
-        );
-        const imagesCreated = createImagesPromises
-          .filter((result) => result.status === "fulfilled")
-          .map((result) => result.value[0]);
+      const imagesCreated = await buildPendingImagesUpsert(db, {
+        keys: input.keys,
+        bucket: input.bucket,
+        userId: session.user.id,
+      });
 
-        if (imagesCreated.length === 0) {
-          throw new Error("Failed to create any images");
-        }
-
-        const { urls: singedURL } = await generatePreSignedURL({
-          keys: imagesCreated.map((img) => img?.key) as string[],
-          client: r2Client,
-          bucketName: env.R2_BUCKET_NAME,
-        });
-
-        return singedURL;
-      } catch (error) {
-        throw error;
+      if (imagesCreated.length === 0) {
+        throw new Error("Failed to create any images");
       }
+
+      const { urls: singedURL } = await generatePreSignedURL({
+        keys: imagesCreated.map((img) => img.key),
+        client: r2Client,
+        bucketName: env.R2_BUCKET_NAME,
+      });
+
+      return singedURL;
     }),
 
   "update-status": protectedProcedure

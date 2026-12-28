@@ -35,6 +35,7 @@
     "@electric-sql/pglite": "0.6.4",
     "@faker-js/faker": "^10.6.0",
     "@types/node": "^26.6.3",
+    "drizzle-orm": "0.44.7",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.0",
     "portless": "^0.15.6",
