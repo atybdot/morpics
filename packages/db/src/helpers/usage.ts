@@ -218,20 +218,18 @@ export const usageHelpers = {
   },
 
   /**
-   * Check all metrics for a user against their tier limits
-   * Returns a map of metric -> status/details
+   * Check all metrics using a usage snapshot already loaded for this request.
    */
-  async checkAllMetrics({
-    userId,
+  checkAllMetricsWithUsage({
+    usage,
     userTier = "free",
   }: {
-    userId: string;
-    userTier: UserTier;
+    usage: typeof usageSchema.$inferSelect | null | undefined;
+    userTier?: UserTier;
   }) {
     type LimitConfig = { allowed: number; unit?: string };
     type SeatsEntry = { orgId: string; members: number };
 
-    const usage = await this.getUsage(userId);
     const limits =
       PRICING_TABLE[userTier as keyof typeof PRICING_TABLE]?.package ??
       PRICING_TABLE.free.package;
@@ -287,5 +285,20 @@ export const usageHelpers = {
     }
 
     return result;
+  },
+
+  /**
+   * Check all metrics for a user against their tier limits
+   * Returns a map of metric -> status/details
+   */
+  async checkAllMetrics({
+    userId,
+    userTier = "free",
+  }: {
+    userId: string;
+    userTier: UserTier;
+  }) {
+    const usage = await this.getUsage(userId);
+    return this.checkAllMetricsWithUsage({ usage, userTier });
   },
 };
