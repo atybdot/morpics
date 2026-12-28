@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "check": "biome check --write .",
+    "test": "vitest run",
     "prepare": "husky",
     "dev": "turbo dev",
     "build": "turbo build",
@@ -31,6 +32,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.14",
+    "@electric-sql/pglite": "0.6.4",
     "@faker-js/faker": "^10.6.0",
     "@types/node": "^26.6.3",
     "husky": "^9.1.7",
@@ -38,7 +40,8 @@
     "portless": "^0.15.6",
     "react-doctor": "^0.9.14",
     "tsdown": "^0.23.0",
-    "turbo": "^2.11.5"
+    "turbo": "^2.11.5",
+    "vitest": "5.1.2"
   },
   "lint-staged": {
     "*.{js,ts,cjs,mjs,d.cts,d.mts,jsx,tsx,json,jsonc}": [
