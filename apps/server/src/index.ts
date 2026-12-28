@@ -12,7 +12,7 @@ import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
-import { Hono } from "hono";
+import { type Context, Hono, type Next } from "hono";
 import { cors } from "hono/cors";
 import { sign } from "hono/jwt";
 import { logger } from "hono/logger";
@@ -85,7 +85,7 @@ app.all("/success", (c) => {
   return c.redirect(`${env.FRONTEND_URL}/dashboard`);
 });
 
-app.use("/*", async (c, next) => {
+const oRpcMiddleware = async (c: Context, next: Next) => {
   const context = await createContext({ context: c });
 
   const rpcResult = await rpcHandler.handle(c.req.raw, {
@@ -111,7 +111,10 @@ app.use("/*", async (c, next) => {
   }
 
   await next();
-});
+};
+
+app.use("/rpc/*", oRpcMiddleware);
+app.use("/api-reference/*", oRpcMiddleware);
 
 app.get("/:bucketSlug/:key", async (c) => {
   const { bucketSlug, key } = c.req.param();
