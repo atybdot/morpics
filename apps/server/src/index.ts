@@ -311,19 +311,13 @@ app.get("/:bucketSlug/:key", async (c) => {
           })
           .returning();
       }),
-    usageHelpers.incrementMetric({
+    usageHelpers.incrementMetrics({
       userId: owner.owner.userId as string,
-      metric: "transformations",
-    }),
-    usageHelpers.incrementMetric({
-      userId: owner.owner.userId as string,
-      metric: "cache",
-      value: file.byteLength,
-    }),
-    usageHelpers.incrementMetric({
-      userId: owner.owner.userId as string,
-      metric: "bandwidth",
-      value: file.byteLength,
+      values: {
+        transformations: 1,
+        cache: file.byteLength,
+        bandwidth: file.byteLength,
+      },
     }),
   ]);
 

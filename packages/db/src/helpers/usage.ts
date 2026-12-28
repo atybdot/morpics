@@ -2,6 +2,7 @@ import { drizzle } from "../drizzle";
 import { db } from "../index";
 import { PRICING_TABLE, type UserTier } from "../schema/constants";
 import {
+  USAGE_METRIC_KEYS,
   type UsageMetricKey,
   usage as usageSchema,
 } from "../schema/subscription";
@@ -14,6 +15,13 @@ export interface Base {
 export interface IngestMetric extends Base {
   value?: number;
   orgId?: string;
+}
+
+export type NumericUsageMetricKey = Exclude<UsageMetricKey, "seats">;
+
+export interface IncrementMetricsInput {
+  userId: string;
+  values: Partial<Record<NumericUsageMetricKey, number>>;
 }
 
 interface OrgSeatLimit {
@@ -130,6 +138,25 @@ export const usageHelpers = {
       .set({
         [metric]: drizzle.sql`${field} + ${value}`,
       })
+      .where(drizzle.eq(usageSchema.userId, userId))
+      .returning();
+  },
+
+  /**
+   * Increment multiple numeric metrics for a user in one UPDATE
+   */
+  async incrementMetrics({ userId, values }: IncrementMetricsInput) {
+    const updates: Partial<Record<NumericUsageMetricKey, drizzle.SQL>> = {};
+    for (const metric of USAGE_METRIC_KEYS) {
+      if (metric === "seats") continue;
+      const value = values[metric];
+      if (value === undefined) continue;
+      updates[metric] = drizzle.sql`${usageSchema[metric]} + ${value}`;
+    }
+
+    return db
+      .update(usageSchema)
+      .set(updates)
       .where(drizzle.eq(usageSchema.userId, userId))
       .returning();
   },
