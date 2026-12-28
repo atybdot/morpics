@@ -194,38 +194,26 @@ app.get("/:bucketSlug/:key", async (c) => {
     return c.json({ error: "Cache limit reached" }, 403);
   }
 
-  const transformationQuery = await db.query.transformation.findFirst({
-    where: (f, o) =>
-      o.and(
-        o.eq(f.key, `${bucketSlug}/${key}`),
-        o.eq(f.transformation_query, searchParams),
-        o.eq(f.bucket, bucketSlug),
-      ),
-  });
-
-  if (transformationQuery?.transformation_query) {
-    const transformedImg = await env.IMAGES.get(
-      `${bucketSlug}/${key}/${transformationQuery.transformation_query}`,
-    );
-    if (transformedImg) {
-      if (bandwidthInc) {
-        c.executionCtx.waitUntil(
-          usageHelpers.incrementMetric({
-            userId: owner.owner.userId as string,
-            metric: "bandwidth",
-            value: transformedImg.size,
-          }),
-        );
-      }
-      return c.body(transformedImg.body, {
-        headers: {
-          "Content-Type": transformedImg.httpMetadata?.contentType as string,
-          ETag: transformedImg.httpEtag,
-          "Cache-Control":
-            "public, max-age=3600, stale-while-revalidate=216000",
-        },
-      });
+  const transformedImg = await env.IMAGES.get(
+    `${bucketSlug}/${key}/${searchParams}`,
+  );
+  if (transformedImg) {
+    if (bandwidthInc) {
+      c.executionCtx.waitUntil(
+        usageHelpers.incrementMetric({
+          userId: owner.owner.userId as string,
+          metric: "bandwidth",
+          value: transformedImg.size,
+        }),
+      );
     }
+    return c.body(transformedImg.body, {
+      headers: {
+        "Content-Type": transformedImg.httpMetadata?.contentType as string,
+        ETag: transformedImg.httpEtag,
+        "Cache-Control": "public, max-age=3600, stale-while-revalidate=216000",
+      },
+    });
   }
 
   const jwtPayload = await sign(
@@ -269,26 +257,34 @@ app.get("/:bucketSlug/:key", async (c) => {
     },
   );
 
-  await Promise.all([
-    db
-      .insert(tables.transformation)
-      .values({
-        bucket: bucketSlug,
-        key: `${bucketSlug}/${key}`,
-        imageId: owner.img.id as string,
-        transformation_query: searchParams,
-      })
-      .onConflictDoNothing()
-      .returning(),
-    usageHelpers.incrementMetrics({
-      userId: owner.owner.userId as string,
-      values: {
-        transformations: 1,
-        cache: file.byteLength,
-        bandwidth: file.byteLength,
-      },
-    }),
-  ]);
+  try {
+    await Promise.all([
+      db
+        .insert(tables.transformation)
+        .values({
+          bucket: bucketSlug,
+          key: `${bucketSlug}/${key}`,
+          imageId: owner.img.id as string,
+          transformation_query: searchParams,
+        })
+        .onConflictDoNothing()
+        .returning(),
+      usageHelpers.incrementMetrics({
+        userId: owner.owner.userId as string,
+        values: {
+          transformations: 1,
+          cache: file.byteLength,
+          bandwidth: file.byteLength,
+        },
+      }),
+    ]);
+  } catch (error) {
+    // Do not leave a servable cached object when the bookkeeping write fails.
+    await env.IMAGES.delete(`${bucketSlug}/${key}/${searchParams}`).catch(
+      () => {},
+    );
+    throw error;
+  }
 
   return c.body(file, {
     headers: {
