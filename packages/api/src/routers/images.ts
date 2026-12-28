@@ -16,6 +16,12 @@ import * as schema from "@morpics/db/schema";
 import type { UserTier } from "@morpics/db/schema/constants";
 import { imageInfoSchema, updateInfoSchema } from "@morpics/db/zod";
 import { protectedProcedure } from "..";
+import {
+  renameImageBatch,
+  replaceImageTagsBatch,
+  updateStatusFailedBatch,
+  updateStatusSuccessBatch,
+} from "../lib/image-writes";
 import { buildPendingImagesUpsert } from "../lib/pending-images";
 
 const mutations = {
@@ -57,32 +63,19 @@ const mutations = {
     .input(updateImageStatusSchema)
     .handler(async ({ input: { imageKey: key, status, size }, context }) => {
       if (status === "failed") {
-        const [delImg, _] = await Promise.all([
-          db
-            .delete(schema.image)
-            .where(drizzle.eq(schema.image.key, key))
-            .returning(),
-          usageHelpers.decrementMetric({
-            userId: context.session.user.id,
-            metric: "storage",
-            value: size,
-          }),
-        ]);
+        const [delImg] = await updateStatusFailedBatch(db, {
+          key,
+          userId: context.session.user.id,
+          size,
+        });
         return delImg;
       }
       if (status === "success") {
-        const [updImg, _] = await Promise.all([
-          db
-            .update(schema.image)
-            .set({ uploadingStatus: status })
-            .where(drizzle.eq(schema.image.key, key))
-            .returning(),
-          usageHelpers.incrementMetric({
-            userId: context.session.user.id,
-            metric: "storage",
-            value: size,
-          }),
-        ]);
+        const [updImg] = await updateStatusSuccessBatch(db, {
+          key,
+          userId: context.session.user.id,
+          size,
+        });
         return updImg;
       }
       return await db
@@ -120,18 +113,10 @@ const mutations = {
                 httpMetadata: r2Old.httpMetadata,
                 customMetadata: r2Old.customMetadata,
               });
-              await Promise.all([
-                db
-                  .update(schema.image)
-                  .set({ key: newKey })
-                  .where(drizzle.eq(schema.image.id, restInput.imgId)),
-                db
-                  .update(schema.transformation)
-                  .set({ key: newKey })
-                  .where(
-                    drizzle.eq(schema.transformation.imageId, restInput.imgId),
-                  ),
-              ]);
+              await renameImageBatch(db, {
+                imageId: restInput.imgId,
+                newKey,
+              });
 
               imgKey = newKey;
               // Delete old image from R2
@@ -145,21 +130,19 @@ const mutations = {
 
       // Handle tags: delete all existing and insert new ones
       if (tags !== undefined) {
-        await db
-          .delete(schema.imageTags)
-          .where(drizzle.eq(schema.imageTags.imageId, restInput.imgId));
-
         if (tags.length > 0) {
-          const tagValues = tags.map((tag) => ({
+          await replaceImageTagsBatch(db, {
             imageId: restInput.imgId,
-            tagId: tag.id,
-            value: tag.value,
-          }));
-
+            tags: tags.map((tag) => ({
+              imageId: restInput.imgId,
+              tagId: tag.id,
+              value: tag.value,
+            })),
+          });
+        } else {
           await db
-            .insert(schema.imageTags)
-            .values(tagValues)
-            .onConflictDoNothing();
+            .delete(schema.imageTags)
+            .where(drizzle.eq(schema.imageTags.imageId, restInput.imgId));
         }
       }
 
