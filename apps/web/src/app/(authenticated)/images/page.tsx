@@ -27,7 +27,8 @@ import { orpc, queryClient } from "@/utils/orpc";
 
 function Page() {
   const abortControllerRef = React.useRef<AbortController | null>(null);
-  const { data: activeOrg } = authClient.useActiveOrganization();
+  const { data: session } = authClient.useSession();
+  const activeOrg = session?.activeOrg;
   const {
     data: images,
     isPending,
@@ -40,7 +41,7 @@ function Page() {
         bucket: activeOrg?.slug as string,
       },
       enabled: !!activeOrg?.id,
-      queryKey: ["images", "all-images"],
+      queryKey: ["images", "all-images", activeOrg?.id ?? ""],
     }),
   );
   const [selectedImages, setSelectedImages] = React.useState<typeof images>([]);
