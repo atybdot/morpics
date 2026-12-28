@@ -22,7 +22,16 @@ import {
   updateStatusFailedBatch,
   updateStatusSuccessBatch,
 } from "../lib/image-writes";
-import { buildPendingImagesUpsert } from "../lib/pending-images";
+import {
+  buildPendingImagesUpsert,
+  pendingImageRows,
+} from "../lib/pending-images";
+import {
+  deleteDerivedObjects,
+  deleteTransformationsForImages,
+  findOwnedImagesByKeys,
+  moveDerivedObjects,
+} from "../lib/transformation-cache";
 
 const mutations = {
   getPreSignedUrl: protectedProcedure
@@ -39,6 +48,41 @@ const mutations = {
       if (!canUploadImage) {
         throw errors.QUOTA_EXHAUST({ data: { metric: "storage" } });
       }
+      const rows = pendingImageRows({
+        keys: input.keys,
+        bucket: input.bucket,
+        userId: session.user.id,
+      });
+      if (rows.length === 0) {
+        throw new Error("Failed to create any images");
+      }
+
+      const existing = await findOwnedImagesByKeys(
+        db,
+        rows.map((row) => row.key),
+        session.user.id,
+      );
+      if (existing.length > 0) {
+        const deleted = await Promise.all(
+          existing.map((img) => deleteDerivedObjects(env.IMAGES, img.key)),
+        );
+        const freedBytes = deleted.reduce(
+          (total, item) => total + item.bytes,
+          0,
+        );
+        await deleteTransformationsForImages(
+          db,
+          existing.map((img) => img.id),
+        );
+        if (freedBytes > 0) {
+          await usageHelpers.decrementMetric({
+            userId: session.user.id,
+            metric: "cache",
+            value: freedBytes,
+          });
+        }
+      }
+
       const imagesCreated = await buildPendingImagesUpsert(db, {
         keys: input.keys,
         bucket: input.bucket,
@@ -68,6 +112,15 @@ const mutations = {
           userId: context.session.user.id,
           size,
         });
+        const derived = await deleteDerivedObjects(env.IMAGES, key);
+        await env.IMAGES.delete(key);
+        if (derived.bytes > 0) {
+          await usageHelpers.decrementMetric({
+            userId: context.session.user.id,
+            metric: "cache",
+            value: derived.bytes,
+          });
+        }
         return delImg;
       }
       if (status === "success") {
@@ -113,6 +166,18 @@ const mutations = {
                 httpMetadata: r2Old.httpMetadata,
                 customMetadata: r2Old.customMetadata,
               });
+              const moved = await moveDerivedObjects(
+                env.IMAGES,
+                res.key,
+                newKey,
+              );
+              if (moved.removedBytes > 0) {
+                await usageHelpers.decrementMetric({
+                  userId: res.userId,
+                  metric: "cache",
+                  value: moved.removedBytes,
+                });
+              }
               await renameImageBatch(db, {
                 imageId: restInput.imgId,
                 newKey,
@@ -205,6 +270,8 @@ const mutations = {
         env.IMAGES.head(input.key),
       ]);
 
+      const derived = await deleteDerivedObjects(env.IMAGES, input.key);
+      const usageUserId = dbImg?.userId ?? context.session.user.id;
       const deleteImgPromise = [];
       if (dbImg) {
         deleteImgPromise.push(
@@ -217,12 +284,21 @@ const mutations = {
       if (r2img) {
         deleteImgPromise.push(
           usageHelpers.decrementMetric({
-            userId: context.session.user.id,
+            userId: usageUserId,
             metric: "storage",
             value: r2img.size,
           }),
         );
         deleteImgPromise.push(env.IMAGES.delete(input.key));
+      }
+      if (derived.bytes > 0) {
+        deleteImgPromise.push(
+          usageHelpers.decrementMetric({
+            userId: usageUserId,
+            metric: "cache",
+            value: derived.bytes,
+          }),
+        );
       }
       const t = await Promise.all(deleteImgPromise);
       return t;
