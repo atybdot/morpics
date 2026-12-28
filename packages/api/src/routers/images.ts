@@ -124,12 +124,14 @@ const mutations = {
         .returning();
       let imgKey: string | undefined;
       if (restInput.key) {
-        imgKey = toSlug(restInput.key);
-        await db.query.image
-          .findFirst({ where: (f) => drizzle.eq(f.id, restInput.imgId) })
-          .then(async (res) => {
-            const newKey = `${res?.bucket_slug}/${imgKey}`;
-            const r2Old = await env.IMAGES.get(res?.key as string);
+        const res = await db.query.image.findFirst({
+          where: (f) => drizzle.eq(f.id, restInput.imgId),
+        });
+        if (res) {
+          const newKey = `${res.bucket_slug}/${toSlug(restInput.key)}`;
+          imgKey = res.key;
+          if (newKey !== res.key) {
+            const r2Old = await env.IMAGES.get(res.key);
 
             if (r2Old) {
               await env.IMAGES.put(newKey, r2Old.body, {
@@ -151,12 +153,12 @@ const mutations = {
 
               imgKey = newKey;
               // Delete old image from R2
-              await env.IMAGES.delete(res?.key as string);
+              await env.IMAGES.delete(res.key);
             } else {
-              imgKey = res?.key as string;
               console.log("[R2 ERROR] Unable to find old image in R2");
             }
-          });
+          }
+        }
       }
 
       // Handle tags: delete all existing and insert new ones
