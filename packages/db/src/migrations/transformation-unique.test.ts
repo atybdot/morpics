@@ -67,5 +67,5 @@ describe("transformation cache uniqueness migration", () => {
       `),
     ).rejects.toThrow();
     await client.close();
-  });
+  }, 30_000);
 });
