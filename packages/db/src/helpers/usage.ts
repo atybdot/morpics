@@ -138,7 +138,12 @@ export const usageHelpers = {
         if (!item.orgId) {
           throw new Error("orgId required for seats operations");
         }
-        seatItems.push({ ...item, orgId: item.orgId });
+        seatItems.push({
+          id: "seats",
+          method: item.method,
+          value: item.value,
+          orgId: item.orgId,
+        });
         continue;
       }
       const delta = item.method === "inc" ? item.value : -item.value;
