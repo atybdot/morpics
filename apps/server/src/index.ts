@@ -266,70 +266,76 @@ app.get("/:bucketSlug/:key", async (c) => {
     value: string,
   ): value is (typeof tables.mimeEnum.enumValues)[number] =>
     (tables.mimeEnum.enumValues as readonly string[]).includes(value);
-  await env.IMAGES.put(`${bucketSlug}/${key}/${searchParams}`, file, {
-    httpMetadata: { contentType },
-  }).then(async (img) => {
-    await Promise.all([
-      db
-        .insert(tables.transformation)
-        .values({
-          bucket: bucketSlug,
-          key: `${bucketSlug}/${key}`,
-          imageId: owner.img.id as string,
-          transformation_query: searchParams,
-        })
-        .onConflictDoNothing()
-        .returning()
-        .then(async (d) => {
-          db.insert(tables.transformation_metadata)
-            .values({
-              fileSize: file.byteLength,
-              mimetype: isMimeType(contentType) ? contentType : "image/jpeg",
-              height: parseQuery.h as number,
-              width: parseQuery.w as number,
-              rotate: parseQuery.r as number,
-              quality: parseQuery.quality as number,
-              transformationId: d[0]?.id as string,
-            })
-            .returning()
-            .then((tr) => {
-              db.insert(tables.filters)
-                .values({
-                  blur: parseQuery.blur as number,
-                  grayscale: parseQuery.grayscale as boolean,
-                  transformationMetadataId: tr[0]?.id as string,
-                })
-                .returning();
-            });
-        }),
-      usageHelpers.incrementMetric({
-        userId: owner.owner.userId as string,
-        metric: "transformations",
-      }),
-      usageHelpers.incrementMetric({
-        userId: owner.owner.userId as string,
-        metric: "cache",
-        value: file.byteLength,
-      }),
-      usageHelpers.incrementMetric({
-        userId: owner.owner.userId as string,
-        metric: "bandwidth",
-        value: file.byteLength,
-      }),
-    ]);
+  const img = await env.IMAGES.put(
+    `${bucketSlug}/${key}/${searchParams}`,
+    file,
+    {
+      httpMetadata: { contentType },
+    },
+  );
 
-    return c.body(file, {
-      headers: {
-        Etag: img.httpEtag,
-        "Content-Type": contentType,
-        "Content-Length": String(file.byteLength),
-        "Cache-Control":
-          "public, max-age=31536000, stale-while-revalidate=216000",
-      },
-    });
+  await Promise.all([
+    db
+      .insert(tables.transformation)
+      .values({
+        bucket: bucketSlug,
+        key: `${bucketSlug}/${key}`,
+        imageId: owner.img.id as string,
+        transformation_query: searchParams,
+      })
+      .onConflictDoNothing()
+      .returning()
+      .then(async (d) => {
+        const transformation = d[0];
+        if (!transformation) return;
+        const tr = await db
+          .insert(tables.transformation_metadata)
+          .values({
+            fileSize: file.byteLength,
+            mimetype: isMimeType(contentType) ? contentType : "image/jpeg",
+            height: parseQuery.h as number,
+            width: parseQuery.w as number,
+            rotate: parseQuery.r as number,
+            quality: parseQuery.quality as number,
+            transformationId: transformation.id,
+          })
+          .returning();
+        const transformationMetadata = tr[0];
+        if (!transformationMetadata) return;
+        await db
+          .insert(tables.filters)
+          .values({
+            blur: parseQuery.blur as number,
+            grayscale: parseQuery.grayscale as boolean,
+            transformationMetadataId: transformationMetadata.id,
+          })
+          .returning();
+      }),
+    usageHelpers.incrementMetric({
+      userId: owner.owner.userId as string,
+      metric: "transformations",
+    }),
+    usageHelpers.incrementMetric({
+      userId: owner.owner.userId as string,
+      metric: "cache",
+      value: file.byteLength,
+    }),
+    usageHelpers.incrementMetric({
+      userId: owner.owner.userId as string,
+      metric: "bandwidth",
+      value: file.byteLength,
+    }),
+  ]);
+
+  return c.body(file, {
+    headers: {
+      Etag: img.httpEtag,
+      "Content-Type": contentType,
+      "Content-Length": String(file.byteLength),
+      "Cache-Control":
+        "public, max-age=31536000, stale-while-revalidate=216000",
+    },
   });
-
-  return c.notFound();
 });
 
 // app.get("/test/:bucketSlug/:key", async (c) => {
