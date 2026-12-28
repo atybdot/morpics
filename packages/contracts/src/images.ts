@@ -6,8 +6,13 @@ import z from "zod";
  * These are data shapes only, handlers live in the api package.
  */
 
+export const uploadKeySchema = z
+  .string()
+  .min(1, "Key must not be empty")
+  .refine((key) => !key.includes("/"), "Key must not contain /");
+
 export const presignedUploadSchema = z.object({
-  keys: z.string().array(),
+  keys: uploadKeySchema.array().min(1),
   bucket: z.string("bucket name"),
   bucketId: z.string("bucket id"),
 });
