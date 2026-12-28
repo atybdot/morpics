@@ -130,7 +130,6 @@ const mutations = {
           .then(async (res) => {
             const newKey = `${res?.bucket_slug}/${imgKey}`;
             const r2Old = await env.IMAGES.get(res?.key as string);
-            console.log("[OLD R2]", r2Old);
 
             if (r2Old) {
               await env.IMAGES.put(newKey, r2Old.body, {
@@ -259,8 +258,6 @@ const mutations = {
         deleteImgPromise.push(env.IMAGES.delete(input.key));
       }
       const t = await Promise.all(deleteImgPromise);
-      console.log(t);
-
       return t;
     }),
 };
