@@ -13,6 +13,18 @@ export default defineConfig({
         replacement: source("tests/stubs/cloudflare-workers.ts"),
       },
       {
+        find: "@morpics/api/routers/index",
+        replacement: source("tests/stubs/api-routers.ts"),
+      },
+      {
+        find: "@morpics/api/context",
+        replacement: source("tests/stubs/api-context.ts"),
+      },
+      {
+        find: "@morpics/db/zod",
+        replacement: source("packages/db/src/zod.ts"),
+      },
+      {
         find: "@morpics/db/schema/subscription",
         replacement: source("packages/db/src/schema/subscription.ts"),
       },
