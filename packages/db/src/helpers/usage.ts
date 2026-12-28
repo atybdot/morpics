@@ -29,6 +29,13 @@ interface OrgSeatLimit {
   orgId: string;
   userTier: UserTier;
 }
+
+export interface UsageUpdateItem {
+  id: UsageMetricKey;
+  method: "inc" | "dec";
+  value: number;
+  orgId?: string;
+}
 // Helper functions for usage management
 export const usageHelpers = {
   /**
@@ -102,6 +109,107 @@ export const usageHelpers = {
   }: Base & { userTier: UserTier }) {
     const usage = await this.getUsage(userId);
     return this.canUseWithUsage({ usage, metric, userTier });
+  },
+
+  /**
+   * Apply a batch of usage updates for one user. Numeric metrics are summed
+   * into one UPDATE; seats items are applied in input order from one read so
+   * concurrent items in the same request cannot overwrite each other.
+   */
+  async applyUpdates({
+    userId,
+    items,
+    database = db,
+  }: {
+    userId: string;
+    items: UsageUpdateItem[];
+    database?: typeof db;
+  }) {
+    const numericDeltas = new Map<NumericUsageMetricKey, number>();
+    const seatItems: {
+      id: "seats";
+      method: "inc" | "dec";
+      value: number;
+      orgId: string;
+    }[] = [];
+
+    for (const item of items) {
+      if (item.id === "seats") {
+        if (!item.orgId) {
+          throw new Error("orgId required for seats operations");
+        }
+        seatItems.push({
+          id: "seats",
+          method: item.method,
+          value: item.value,
+          orgId: item.orgId,
+        });
+        continue;
+      }
+      const delta = item.method === "inc" ? item.value : -item.value;
+      numericDeltas.set(item.id, (numericDeltas.get(item.id) ?? 0) + delta);
+    }
+
+    const updates: Record<
+      string,
+      drizzle.SQL | { orgId: string; members: number }[]
+    > = {};
+    for (const metric of USAGE_METRIC_KEYS) {
+      if (metric === "seats") continue;
+      const delta = numericDeltas.get(metric);
+      if (delta === undefined || delta === 0) continue;
+      updates[metric] = drizzle.sql`${usageSchema[metric]} + ${delta}`;
+    }
+
+    if (seatItems.length === 0) {
+      if (Object.keys(updates).length === 0) return [];
+      return database
+        .update(usageSchema)
+        .set(updates)
+        .where(drizzle.eq(usageSchema.userId, userId))
+        .returning();
+    }
+
+    let current = await database.query.usage.findFirst({
+      where: (f, o) => o.eq(f.userId, userId),
+    });
+    if (!current) {
+      await database.insert(usageSchema).values({ userId });
+      current = await database.query.usage.findFirst({
+        where: (f, o) => o.eq(f.userId, userId),
+      });
+    }
+
+    const seats = (current?.seats ?? []).map((seat) => ({ ...seat }));
+    for (const item of seatItems) {
+      const index = seats.findIndex((seat) => seat.orgId === item.orgId);
+      if (item.method === "inc") {
+        if (index === -1) {
+          seats.push({ orgId: item.orgId, members: item.value });
+        } else {
+          const seat = seats[index];
+          seats[index] = {
+            ...seat,
+            orgId: item.orgId,
+            members: (seat?.members ?? 0) + item.value,
+          };
+        }
+      } else if (index !== -1) {
+        const seat = seats[index];
+        seats[index] = {
+          ...seat,
+          orgId: item.orgId,
+          members: Math.max(0, (seat?.members ?? 0) - item.value),
+        };
+      }
+    }
+    updates.seats = seats;
+
+    return database
+      .update(usageSchema)
+      .set(updates)
+      .where(drizzle.eq(usageSchema.userId, userId))
+      .returning();
   },
 
   /**
