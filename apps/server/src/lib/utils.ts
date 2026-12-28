@@ -1,6 +1,7 @@
 import { db } from "@morpics/db";
 import { drizzle } from "@morpics/db/drizzle";
 import * as tables from "@morpics/db/schema";
+
 export async function getOwner({
   bucketSlug,
   key,
@@ -8,32 +9,34 @@ export async function getOwner({
   bucketSlug: string;
   key: string;
 }) {
-  const ownerQuery = db
-    .select({ userId: tables.member.userId })
-    .from(tables.member)
-    .where(drizzle.eq(tables.member.role, "owner"))
-    .limit(1)
-    .as("owner");
-  const imgQuery = db
-    .select()
-    .from(tables.image)
-    .where(
+  const rows = await db
+    .select({
+      owner: { userId: tables.member.userId },
+      user: { activeTier: tables.user.activeTier },
+      img: { id: tables.image.id },
+    })
+    .from(tables.organization)
+    .innerJoin(
+      tables.member,
       drizzle.and(
-        drizzle.eq(tables.image.bucket_slug, bucketSlug),
+        drizzle.eq(tables.member.organizationId, tables.organization.id),
+        drizzle.eq(tables.member.role, "owner"),
+      ),
+    )
+    .innerJoin(tables.user, drizzle.eq(tables.user.id, tables.member.userId))
+    .innerJoin(
+      tables.image,
+      drizzle.and(
+        drizzle.eq(tables.image.bucket_slug, tables.organization.slug),
         drizzle.eq(tables.image.key, `${bucketSlug}/${key}`),
       ),
     )
-    .as("img");
-  const owner = await db
-    .select()
-    .from(tables.organization)
     .where(drizzle.eq(tables.organization.slug, bucketSlug))
-    .crossJoin(ownerQuery)
-    .crossJoin(imgQuery)
-    .innerJoin(tables.user, drizzle.eq(ownerQuery.userId, tables.user.id));
-  if (owner.length === 0) {
+    .limit(1);
+
+  if (rows.length === 0) {
     return null;
   }
 
-  return owner[0];
+  return rows[0];
 }
