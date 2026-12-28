@@ -70,7 +70,8 @@ function Page({ params }: { params: Promise<{ key: string }> }) {
     "edit_public-key",
     parseAsBoolean.withDefault(false),
   );
-  const { data: bucket } = authClient.useActiveOrganization();
+  const { data: session } = authClient.useSession();
+  const bucket = session?.activeOrg;
   const { data: image, isPending } = useQuery(
     orpc.images.get.queryOptions({
       input: {
