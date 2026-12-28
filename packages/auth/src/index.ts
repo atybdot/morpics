@@ -10,7 +10,6 @@ import { db } from "@morpics/db";
 import { drizzle } from "@morpics/db/drizzle";
 import { getOrgOwner } from "@morpics/db/helpers/index";
 import { usageHelpers } from "@morpics/db/helpers/usage";
-import { usage } from "@morpics/db/schema";
 import * as schema from "@morpics/db/schema/auth";
 import { PRICING_TABLE, type UserTier } from "@morpics/db/schema/constants";
 import { BetterAuthError, betterAuth } from "better-auth";
@@ -23,6 +22,7 @@ import {
   organization,
 } from "better-auth/plugins";
 import DodoPayments from "dodopayments";
+import { loadCustomSessionExtras } from "./session";
 export const dodoPayments = new DodoPayments({
   bearerToken: env.DODO_PAYMENTS_API_KEY,
   environment: env.NODE_ENV === "production" ? "live_mode" : "test_mode",
@@ -86,47 +86,8 @@ export const auth = betterAuth({
       currentURL: env.BETTER_AUTH_URL,
       productionURL: env.BETTER_AUTH_URL,
     }),
-    customSession(async ({ user }) => {
-      const now = new Date();
-      const [activeTierRows, usageRows, sessionRows] = await db.batch([
-        db
-          .select({ activeTier: schema.user.activeTier })
-          .from(schema.user)
-          .where(drizzle.eq(schema.user.id, user.id))
-          .limit(1),
-        db
-          .select()
-          .from(usage)
-          .where(drizzle.eq(usage.userId, user.id))
-          .limit(1),
-        db
-          .select({ session: schema.session, activeOrg: schema.organization })
-          .from(schema.session)
-          .leftJoin(
-            schema.organization,
-            drizzle.eq(
-              schema.organization.id,
-              schema.session.activeOrganizationId,
-            ),
-          )
-          .where(
-            drizzle.and(
-              drizzle.eq(schema.session.userId, user.id),
-              drizzle.gte(schema.session.expiresAt, now),
-            ),
-          )
-          .orderBy(drizzle.desc(schema.session.createdAt))
-          .limit(1),
-      ]);
-      const [activeTier] = activeTierRows;
-      const [usageRow] = usageRows;
-      const [sessionRow] = sessionRows;
-      return {
-        user: { ...user, ...activeTier },
-        session: sessionRow?.session,
-        usage: usageRow,
-        activeOrg: sessionRow?.activeOrg ?? undefined,
-      };
+    customSession(async ({ user, session }) => {
+      return loadCustomSessionExtras({ user, session });
     }),
     organization({
       allowUserToCreateOrganization: async (user) => {
