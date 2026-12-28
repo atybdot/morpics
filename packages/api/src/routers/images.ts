@@ -25,8 +25,8 @@ const mutations = {
     })
     .input(presignedUploadSchema)
     .handler(async ({ input, context: { session }, errors }) => {
-      const canUploadImage = await usageHelpers.canUse({
-        userId: session.user.id,
+      const canUploadImage = usageHelpers.canUseWithUsage({
+        usage: session.usage,
         userTier: session.user.activeTier as UserTier,
         metric: "storage",
       });
