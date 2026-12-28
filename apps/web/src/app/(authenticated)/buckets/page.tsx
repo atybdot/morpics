@@ -2,7 +2,6 @@
 
 import { useQueries } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
-import { nanoid } from "nanoid";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -61,7 +60,7 @@ function Page() {
         {isPending &&
           Array(9)
             .fill(0)
-            .map((_) => <Skeleton key={nanoid()} className="w-full" />)}
+            .map((_, i) => <Skeleton key={i} className="w-full" />)}
         {!isPending && (allOrgs?.length === 0 || allOrgs === null) && (
           <div className="border p-2 col-span-full">
             <div className="p2 border h-full flex justify-center items-center flex-col text-muted-foreground">
@@ -83,7 +82,7 @@ function Page() {
 
         {!isPending &&
           allOrgs?.map((org) => (
-            <div className="border p-1 w-full h-fit bg-muted" key={nanoid()}>
+            <div className="border p-1 w-full h-fit bg-muted" key={org.id}>
               <div className="border p-2 h-full flex flex-col bg-background">
                 <div className="flex-1 p-2 ">
                   <div className=" aspect-square overflow-hidden w-10 text-muted-foreground">

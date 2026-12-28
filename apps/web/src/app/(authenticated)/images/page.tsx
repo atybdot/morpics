@@ -1,7 +1,6 @@
 "use client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCopyToClipboard } from "@uidotdev/usehooks";
-import { nanoid } from "nanoid";
 import Link from "next/link";
 import React from "react";
 import {
@@ -174,11 +173,11 @@ function Page() {
       {isPending
         ? Array(isMobile ? 6 : 16)
             .fill(0)
-            .map(() => (
-              <Skeleton key={nanoid()} className=" aspect-video w-full" />
+            .map((_, i) => (
+              <Skeleton key={i} className=" aspect-video w-full" />
             ))
         : images?.map((item) => (
-            <div key={nanoid()} className="flex flex-col border p-1 relative">
+            <div key={item.key} className="flex flex-col border p-1 relative">
               <div
                 className={cn(
                   "relative group flex-1 h-full aspect-square bg-muted",

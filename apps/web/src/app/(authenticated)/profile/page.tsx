@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { nanoid } from "nanoid";
 import Link from "next/link";
 import { useContext } from "react";
 import type { IconType } from "react-icons/lib";
@@ -73,9 +72,7 @@ function Page() {
             {loadingAllSessions
               ? Array(2)
                   .fill(0)
-                  .map(() => (
-                    <Skeleton key={nanoid()} className="w-full h-20" />
-                  ))
+                  .map((_, i) => <Skeleton key={i} className="w-full h-20" />)
               : activeSessions
                   ?.sort(
                     (i, j) =>
@@ -104,7 +101,7 @@ function Page() {
                         break;
                     }
                     return (
-                      <div key={nanoid()} className="p-2 relative border">
+                      <div key={s.token} className="p-2 relative border">
                         <div className="text-xs grid grid-cols-[auto_1fr] gap-2 items-center justify-center">
                           <p className="text-muted-foreground">platform:</p>
                           <span className="flex items-center gap-x-1">
