@@ -34,17 +34,18 @@ export const usageHelpers = {
   /**
    * Get current usage for a user
    */
-  async getUsage(userId: string) {
-    let usage = await db.query.usage.findFirst({
+  async getUsage(userId: string, database: typeof db = db) {
+    const existing = await database.query.usage.findFirst({
       where: (f, o) => o.eq(f.userId, userId),
     });
-    if (!usage) {
-      await db.insert(usageSchema).values({ userId });
-      usage = await db.query.usage.findFirst({
-        where: (f, o) => o.eq(f.userId, userId),
-      });
+    if (existing) {
+      return existing;
     }
-    return usage;
+    const [created] = await database
+      .insert(usageSchema)
+      .values({ userId })
+      .returning();
+    return created;
   },
 
   /**
