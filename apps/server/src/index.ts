@@ -196,7 +196,7 @@ app.get("/:bucketSlug/:key", async (c) => {
   const transformationQuery = await db.query.transformation.findFirst({
     where: (f, o) =>
       o.and(
-        o.eq(f.key, key),
+        o.eq(f.key, `${bucketSlug}/${key}`),
         o.eq(f.transformation_query, searchParams),
         o.eq(f.bucket, bucketSlug),
       ),
