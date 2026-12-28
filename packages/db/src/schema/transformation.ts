@@ -1,5 +1,6 @@
 import {
   boolean,
+  index,
   integer,
   pgTable,
   text,
@@ -9,19 +10,30 @@ import {
 import { mimeEnum } from "./enums";
 import { image } from "./images";
 
-export const transformation = pgTable("transformation", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  imageId: uuid("image_id")
-    .notNull()
-    .references(() => image.id, { onDelete: "cascade" }),
-  key: text("img_key").notNull(),
-  bucket: text("bucket_slug").notNull(),
-  transformation_query: text("transformation_query").notNull(),
+export const transformation = pgTable(
+  "transformation",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    imageId: uuid("image_id")
+      .notNull()
+      .references(() => image.id, { onDelete: "cascade" }),
+    key: text("img_key").notNull(),
+    bucket: text("bucket_slug").notNull(),
+    transformation_query: text("transformation_query").notNull(),
 
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-});
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("transformation_image_id_idx").on(table.imageId),
+    index("transformation_cache_lookup_idx").on(
+      table.bucket,
+      table.key,
+      table.transformation_query,
+    ),
+  ],
+);
 export const transformation_metadata = pgTable("transformation_metadata", {
   id: uuid("id").primaryKey().defaultRandom(),
   transformationId: uuid("transformation_id")
