@@ -155,13 +155,12 @@ function Page({ params }: { params: Promise<{ key: string }> }) {
     onSubmit: async ({ value }) => {
       const abortControllerRef = new AbortController();
       const formKeyVal = value.key ? toSlug(value.key) : "";
+      const { key: nextKey, ...withoutKey } = value;
+      const payload = nextKey && toSlug(nextKey) === key ? withoutKey : value;
       toast.promise(
-        orpc.images.updateInfo.call(
-          allowPublickeyChange ? { ...value } : { ...value },
-          {
-            signal: abortControllerRef.signal,
-          },
-        ),
+        orpc.images.updateInfo.call(payload, {
+          signal: abortControllerRef.signal,
+        }),
         {
           loading: "updating data",
           error: (e) => {
