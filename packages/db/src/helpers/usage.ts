@@ -126,7 +126,12 @@ export const usageHelpers = {
     database?: typeof db;
   }) {
     const numericDeltas = new Map<NumericUsageMetricKey, number>();
-    const seatItems: Extract<UsageUpdateItem, { id: "seats" }>[] = [];
+    const seatItems: {
+      id: "seats";
+      method: "inc" | "dec";
+      value: number;
+      orgId: string;
+    }[] = [];
 
     for (const item of items) {
       if (item.id === "seats") {
