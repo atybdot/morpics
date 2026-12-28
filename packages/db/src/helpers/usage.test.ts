@@ -65,3 +65,40 @@ describe("checkAllMetricsWithUsage", () => {
     });
   });
 });
+
+describe("seats limit comparison consistency", () => {
+  it("agrees across canUseWithUsage, checkAllMetricsWithUsage, and checkOrgSeatsLimit", async () => {
+    const getUsage = vi
+      .spyOn(usageHelpers, "getUsage")
+      .mockResolvedValue(usageRow);
+    for (const members of [0, 1, 2, 3]) {
+      const snapshot = {
+        ...usageRow,
+        seats: [{ orgId: "org-1", members }],
+      };
+      getUsage.mockResolvedValue(snapshot);
+      const canUse = usageHelpers.canUseWithUsage({
+        usage: snapshot,
+        metric: "seats",
+        userTier: "free",
+      });
+      const metrics = usageHelpers.checkAllMetricsWithUsage({
+        usage: snapshot,
+        userTier: "free",
+      });
+      const canAdd = await usageHelpers.checkOrgSeatsLimit({
+        userId: "user-1",
+        orgId: "org-1",
+        userTier: "free",
+      });
+      const expected = members < 1;
+      expect(canUse, `members=${members} canUse`).toBe(expected);
+      expect(
+        (metrics.seats as { allowed: boolean }).allowed,
+        `members=${members} metrics`,
+      ).toBe(expected);
+      expect(canAdd, `members=${members} canAdd`).toBe(expected);
+    }
+    getUsage.mockRestore();
+  });
+});

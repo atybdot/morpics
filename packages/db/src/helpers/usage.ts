@@ -86,7 +86,7 @@ export const usageHelpers = {
     // Handle seats array
     if (metric === "seats" && Array.isArray(currentValue)) {
       const maxAllowed = getLimitValue(limitConfig);
-      return currentValue.every((seat) => seat.members <= maxAllowed);
+      return currentValue.every((seat) => (seat?.members ?? 0) < maxAllowed);
     }
 
     return false;
