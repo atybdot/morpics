@@ -9,24 +9,10 @@ export const usageRoutes = {
     })
     .input(updateUsageSchema)
     .handler(async ({ input, context }) => {
-      await Promise.all(
-        input.usage.map(async (item) => {
-          if (item.method === "inc") {
-            return usageHelpers.incrementMetric({
-              userId: context.session.user.id,
-              metric: item.id,
-              value: item.value,
-              orgId: item.orgId,
-            });
-          }
-          return usageHelpers.decrementMetric({
-            userId: context.session.user.id,
-            metric: item.id,
-            value: item.value,
-            orgId: item.orgId,
-          });
-        }),
-      );
+      await usageHelpers.applyUpdates({
+        userId: context.session.user.id,
+        items: input.usage,
+      });
     }),
   get: protectedProcedure
     .route({
