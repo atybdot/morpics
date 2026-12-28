@@ -88,6 +88,7 @@ function Page({ params }: { params: Promise<{ key: string }> }) {
       input: {
         imgId: image?.id as string,
       },
+      enabled: !!image?.id,
     }),
   );
 
