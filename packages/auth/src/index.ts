@@ -10,6 +10,7 @@ import { db } from "@morpics/db";
 import { drizzle } from "@morpics/db/drizzle";
 import { getOrgOwner } from "@morpics/db/helpers/index";
 import { usageHelpers } from "@morpics/db/helpers/usage";
+import { usage } from "@morpics/db/schema";
 import * as schema from "@morpics/db/schema/auth";
 import { PRICING_TABLE, type UserTier } from "@morpics/db/schema/constants";
 import { BetterAuthError, betterAuth } from "better-auth";
@@ -86,24 +87,54 @@ export const auth = betterAuth({
       productionURL: env.BETTER_AUTH_URL,
     }),
     customSession(async ({ user }) => {
-      const [activeTier, usage, session] = await Promise.all([
-        db.query.user.findFirst({
-          where: (f, o) => o.eq(f.id, user.id),
-          columns: { activeTier: true },
-        }),
-        db.query.usage.findFirst({
-          where: (f, o) => o.eq(f.userId, user.id),
-        }),
-        db.query.session.findFirst({
-          where: (f, o) =>
-            o.and(o.eq(f.userId, user.id), o.gte(f.expiresAt, new Date())),
-          orderBy: (f, o) => o.desc(f.createdAt),
-        }),
-      ]);
-      const activeOrg = await db.query.organization.findFirst({
-        where: (f, o) => o.eq(f.id, session?.activeOrganizationId ?? ""),
-      });
-      return { user: { ...user, ...activeTier }, session, usage, activeOrg };
+      const now = new Date();
+      const activeOrgId = drizzle.sql`(
+        select ${schema.session.activeOrganizationId}
+        from ${schema.session}
+        where ${schema.session.userId} = ${user.id}
+          and ${schema.session.expiresAt} >= ${now}
+        order by ${schema.session.createdAt} desc
+        limit 1
+      )`;
+      const [activeTierRows, usageRows, sessionRows, activeOrgRows] =
+        await db.batch([
+          db
+            .select({ activeTier: schema.user.activeTier })
+            .from(schema.user)
+            .where(drizzle.eq(schema.user.id, user.id))
+            .limit(1),
+          db
+            .select()
+            .from(usage)
+            .where(drizzle.eq(usage.userId, user.id))
+            .limit(1),
+          db
+            .select()
+            .from(schema.session)
+            .where(
+              drizzle.and(
+                drizzle.eq(schema.session.userId, user.id),
+                drizzle.gte(schema.session.expiresAt, now),
+              ),
+            )
+            .orderBy(drizzle.desc(schema.session.createdAt))
+            .limit(1),
+          db
+            .select()
+            .from(schema.organization)
+            .where(drizzle.eq(schema.organization.id, activeOrgId))
+            .limit(1),
+        ]);
+      const [activeTier] = activeTierRows;
+      const [usageRow] = usageRows;
+      const [session] = sessionRows;
+      const [activeOrg] = activeOrgRows;
+      return {
+        user: { ...user, ...activeTier },
+        session,
+        usage: usageRow,
+        activeOrg,
+      };
     }),
     organization({
       allowUserToCreateOrganization: async (user) => {
