@@ -48,14 +48,17 @@ export const usageHelpers = {
   },
 
   /**
-   * Check if user can perform an action based on usage limits
+   * Check if usage is within limits without querying the database
    */
-  async canUse({
-    userId,
+  canUseWithUsage({
+    usage,
     metric,
     userTier = "free",
-  }: Base & { userTier: UserTier }) {
-    const usage = await this.getUsage(userId);
+  }: {
+    usage: typeof usageSchema.$inferSelect | null | undefined;
+    metric: UsageMetricKey;
+    userTier?: UserTier;
+  }) {
     const limits =
       PRICING_TABLE[userTier as keyof typeof PRICING_TABLE]?.package;
 
@@ -78,6 +81,18 @@ export const usageHelpers = {
     }
 
     return false;
+  },
+
+  /**
+   * Check if user can perform an action based on usage limits
+   */
+  async canUse({
+    userId,
+    metric,
+    userTier = "free",
+  }: Base & { userTier: UserTier }) {
+    const usage = await this.getUsage(userId);
+    return this.canUseWithUsage({ usage, metric, userTier });
   },
 
   /**

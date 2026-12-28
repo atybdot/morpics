@@ -140,25 +140,16 @@ app.get("/:bucketSlug/:key", async (c) => {
     return c.json({ error: "Organization or owner not found" }, 404);
   }
 
-  const usage = await Promise.all([
-    usageHelpers.canUse({
-      userId: owner.owner.userId as string,
-      userTier: owner.user.activeTier as UserTier,
-      metric: "transformations",
-    }),
-    usageHelpers.canUse({
-      userId: owner.owner.userId as string,
-      userTier: owner.user.activeTier as UserTier,
-      metric: "cache",
-    }),
-    usageHelpers.canUse({
-      userId: owner.owner.userId as string,
-      userTier: owner.user.activeTier as UserTier,
-      metric: "bandwidth",
-    }),
-  ]);
+  const usage = await usageHelpers.getUsage(owner.owner.userId as string);
+  const userTier = owner.user.activeTier as UserTier;
 
-  if (!usage[2]) {
+  if (
+    !usageHelpers.canUseWithUsage({
+      usage,
+      userTier,
+      metric: "bandwidth",
+    })
+  ) {
     return c.json({ error: "Bandwidth limit reached" }, 403);
   }
 
@@ -185,10 +176,22 @@ app.get("/:bucketSlug/:key", async (c) => {
     }
     return c.notFound();
   }
-  if (!usage[0]) {
+  if (
+    !usageHelpers.canUseWithUsage({
+      usage,
+      userTier,
+      metric: "transformations",
+    })
+  ) {
     return c.json({ error: "Transformation limit reached" }, 403);
   }
-  if (!usage[1]) {
+  if (
+    !usageHelpers.canUseWithUsage({
+      usage,
+      userTier,
+      metric: "cache",
+    })
+  ) {
     return c.json({ error: "Cache limit reached" }, 403);
   }
 
