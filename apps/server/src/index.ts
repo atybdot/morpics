@@ -22,7 +22,9 @@ import { getOwner } from "./lib/utils";
 
 const app = new Hono();
 
-app.use(logger(), prettyJSON());
+app.use("/rpc/*", logger(), prettyJSON());
+app.use("/api/auth/*", logger(), prettyJSON());
+app.use("/api-reference/*", logger(), prettyJSON());
 app.get("/favicon.ico", (c) =>
   c.redirect("https://mor.pics/favicon/favicon.ico"),
 );
